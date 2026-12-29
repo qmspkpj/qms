@@ -970,7 +970,14 @@ body[data-page=tv] footer{font-weight:800;letter-spacing:.08em;color:#fff3ad;bac
 footer span{animation-duration:19s;animation-delay:-6s}
 @media(min-width:761px) and (max-width:1100px){body[data-page=tv] .screen section{height:57vh}body[data-page=tv] #tools>*{font-size:12px;padding:6px}}
 </style>
-  </head>
+  <style>
+.staff-wait-alert{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:13px 15px;border:1px solid #ecb550;border-radius:15px;background:linear-gradient(135deg,#fff7dc,#ffebba);color:#71410b;box-shadow:0 4px 12px #bf861a22}
+.staff-wait-alert i{width:14px;height:14px;border-radius:50%;background:#da7800;flex:none;animation:qmsWaitPulse 1.6s ease-in-out infinite}
+.staff-wait-alert strong,.staff-wait-alert small{display:block}.staff-wait-alert strong{font-size:1rem}.staff-wait-alert small{font-size:.8rem;margin-top:2px;color:#81521b}
+.staff-wait-alert b{margin-left:auto;font-size:1.7rem;line-height:1;color:#9b4d00}
+@keyframes qmsWaitPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 #e79620aa}50%{opacity:.4;box-shadow:0 0 0 7px #e7962022}}
+@media(prefers-reduced-motion:reduce){.staff-wait-alert i{animation:none}}
+</style><style>.desk-link-label{font-size:.72rem;color:#536174;grid-column:2;line-height:1.25;display:block}#deskPicker{max-width:min(92vw,400px);padding:24px}#deskPicker button{display:block;width:100%;margin:10px 0}.service small{display:block}</style></head>
   <body data-page="staff">
     <header>
       <div class="brand">
@@ -3656,6 +3663,7 @@ function login() {
     (demo ? "Masuk demo" : "Log masuk") +
     "</button></form></section>";
 }
+let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3679,6 +3687,7 @@ async function run(op = "read", extra = {}) {
       id,
       token,
       tv: page === "tv",
+      ...(op==="read"&&v?.rev&&lastViewId===id&&lastViewToken===token?{since:v.rev}:{}),
       request: uid(),
       newId: uid(),
       date: v?.date,
@@ -3693,6 +3702,7 @@ async function run(op = "read", extra = {}) {
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
     if(op==="login"&&!$("proof"))activationUser=activationKey="";
     if (r.error) {
+      fastFailures++;
       if (r.error.includes("Sesi tamat")) {
         token = "";
         sessionStorage.removeItem(key);
@@ -3718,6 +3728,14 @@ async function run(op = "read", extra = {}) {
       token = r.session;
       sessionStorage.setItem(key, token);
     }
+    fastFailures=0;
+    if(r.same&&v){
+      v={...v,...r};
+      if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
+      if(fastRenderPending&&document.activeElement?.id!=="desk"){fastRenderPending=false;render();}const el=$("tools")?.querySelector("small");if(el)el.textContent=clock(v.time);
+      return;
+    }
+    lastViewId=p.id;lastViewToken=token;
     v = r;
     if (writing) $("alert").hidden = true;
     if (op === "transfer") {
@@ -3735,11 +3753,13 @@ async function run(op = "read", extra = {}) {
       delete $("alert").dataset.offline;
     }
     render();
+    fastRenderPending=document.activeElement?.id==="desk";
     if (op === "issue" && page === "kiosk") {
       clearTimeout(kioskTimer);
       kioskTimer = setTimeout(reset, 20000);
     }
   } catch (err) {
+    fastFailures++;
     $("alert").dataset.offline = "1";
     notify(
       demo
@@ -3885,6 +3905,22 @@ function applicant() {
     (v.c.notice?'<p class="center">'+esc(v.c.notice)+'</p>':"")
   );
 }
+function desksFor(k){return v.c.desks.map((ks,i)=>ks.includes(k)?i+1:0).filter(Boolean);}
+function counterCards(){
+ return '<div class="cards">'+codes.map(k=>btn(icon(k)+'<strong>'+names[k]+'</strong><span>'+v.counts[k]+' menunggu</span><small class="desk-link-label">Kaunter '+desksFor(k).map(pad).join(', ')+'</small>', 'go'+k,'service')).join('')+'</div>';
+}
+function selectDesk(n){
+ if(!v?.c?.desks[n-1])return;
+ d=n;sessionStorage.setItem(key+"desk",d);document.activeElement?.blur();$("deskPicker")?.remove();render();
+}
+function selectService(k){
+ const ds=desksFor(k);
+ if(ds.length===1){selectDesk(ds[0]);return;}
+ $("deskPicker")?.remove();
+ const box=document.createElement("dialog");box.id="deskPicker";box.className="paper";
+ box.innerHTML='<h2>'+esc(names[k])+'</h2><p>Pilih kaunter petugas</p>'+ds.map(n=>btn("Kaunter "+pad(n),"deskGo"+n,"primary")).join("")+btn("Tutup","closeDeskPicker");
+ document.body.appendChild(box);box.addEventListener("cancel",()=>box.remove());box.showModal();
+}
 function staff() {
   if (!v.c.desks[d - 1]) d = 1;
   let a = v.rows.find((x) => x.d === d && x.status === "called"),
@@ -3902,7 +3938,8 @@ function staff() {
       ]),
       d,
     ) +
-    '</select><div class="center number">' +
+    '</select>'+ (w.length?'<div class="staff-wait-alert" role="status"><i aria-hidden="true"></i><div><strong>PEMOHON SEDANG MENUNGGU</strong><small>Kaunter '+pad(d)+(paused?' · Kaunter rehat':' · Sila peka pada giliran')+'</small></div><b>'+w.length+'</b></div>':'')+
+    '<div class="center number">' +
     (a ? a.no : paused ? "Rehat" : "—") +
     '</div><h3 class="center">' +
     (a ? names[a.k] : "Seterusnya · " + (w[0]?.no || "—")) +
@@ -3927,9 +3964,8 @@ function staff() {
       .slice(0, 12)
       .map((x) => x.no)
       .join(" ・ ") +
-    "</p><hr><h3>Jana tiket untuk pemohon</h3>" +
-    cards() +
-    (v.mine ? "<h2>Tiket terakhir · " + v.mine.no + "</h2>" : "") +
+    "</p><hr><h3>Urusan &amp; kaunter</h3>" +
+    counterCards() +
     "</div></section>"
   );
 }
@@ -4391,20 +4427,12 @@ function download() {
 document.addEventListener("click", (ev) => {
   let a = ev.target.closest("[data-act]")?.dataset.act;
   if (!a) return;
+  if(/^go[ABCD]$/.test(a)){selectService(a.slice(-1));return}
+  if(/^deskGo[0-9]+$/.test(a)){selectDesk(+a.slice(6));return}
+  if(a==="closeDeskPicker"){$("deskPicker")?.remove();return}
   if(a==="accounts"){manage();return}
   if(a==="cancelActivation"){login();return}
-  if (a.startsWith("pick")) {
-    let k = a.slice(-1);
-    if (confirm("Ambil nombor untuk " + names[k] + "?")) {
-      unlock();
-      if (page !== "index") id = uid();
-      else {
-        id = localStorage.getItem(ns + "id") || id;
-        localStorage.setItem(ns + "id", id);
-      }
-      run("issue", { k });
-    }
-  } else if (a === "sound") {
+  if (a === "sound") {
     unlock();
     enabled = true;
     ev.target.textContent = "Uji audio";
@@ -4491,23 +4519,20 @@ document.addEventListener("submit", (e) => {
     notify(err.message);
   }
 });
-run();
-setInterval(
-  () => {
-    if (
-      !busy &&
-      (!secure || token) &&
-      (page === "tv" || page === "staff" || !document.hidden)
-    )
-      run();
-  },
-  demo
-    ? 1200
-    : { tv: 2400, staff: 4500, kiosk: 15000, index: 16000, admin: 12000 }[page],
-);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !busy) run();
-});
+// Poll bersiri, sebar masa permintaan, kurangkan apabila tab tersembunyi.
+let fastTimer,fastPolling=false;
+async function pollFast(){
+ if(fastPolling)return;
+ fastPolling=true;clearTimeout(fastTimer);
+ try{if(!busy&&(!secure||token||!$("login")))await run();}
+ finally{
+  fastPolling=false;
+  const base=demo?1200:document.hidden?20000:4500;
+  fastTimer=setTimeout(pollFast,Math.min(60000,base*2**Math.min(fastFailures,2))+Math.random()*Math.min(1800,base*.2));
+ }
+}
+pollFast();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollFast()});
 
 </script>
   </body>
