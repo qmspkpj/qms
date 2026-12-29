@@ -969,6 +969,30 @@ body[data-page=tv] header{flex-wrap:wrap}
 body[data-page=tv] footer{font-weight:800;letter-spacing:.08em;color:#fff3ad;background:linear-gradient(120deg,#2a2472,#41419c);border-block:1px solid #716bb8}
 footer span{animation-duration:19s;animation-delay:-6s}
 @media(min-width:761px) and (max-width:1100px){body[data-page=tv] .screen section{height:57vh}body[data-page=tv] #tools>*{font-size:12px;padding:6px}}
+
+/* Mod paparan awam: hanya kandungan giliran, tanpa kawalan / diagnostik. */
+html.tv-fullscreen body[data-page=tv]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+html.tv-fullscreen body[data-page=tv] header{flex:0 0 auto;min-height:0;padding:.8vh 2.4vw}
+html.tv-fullscreen body[data-page=tv] #tools>*:not(#time),
+html.tv-fullscreen body[data-page=tv] #alert,
+html.tv-fullscreen body[data-page=tv] #demo{display:none!important}
+html.tv-fullscreen body[data-page=tv] main{flex:1 1 auto;min-height:0;width:95%;margin:1.5vh auto;display:flex;flex-direction:column;gap:1.5vh}
+html.tv-fullscreen .screen{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);gap:1.4vw}
+html.tv-fullscreen .screen section{height:auto;min-height:0}
+html.tv-fullscreen #history{overflow:hidden;padding:clamp(10px,1.8vw,30px)}
+html.tv-fullscreen #recent{display:flex;flex-direction:column;justify-content:space-evenly;flex:1;min-height:0}
+html.tv-fullscreen #recent h2{margin:0;font-size:clamp(15px,min(2vw,3.8vh),38px)}
+html.tv-fullscreen body[data-page=tv] #history .line{padding:clamp(2px,1vh,14px) 0;gap:.5vw}
+html.tv-fullscreen #history .line b{font-size:clamp(13px,min(2vw,4vh),42px)}
+html.tv-fullscreen #history .line span{font-size:clamp(11px,min(1.3vw,3vh),25px)}
+html.tv-fullscreen #totals{flex:0 0 auto;margin:0;padding:.8vh 0}
+html.tv-fullscreen footer{flex:0 0 auto}
+html.tv-fullscreen #focus .number{font-size:min(15vw,26vh)}
+@media(max-width:760px){
+ html.tv-fullscreen .screen{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+ html.tv-fullscreen #focus .number{font-size:min(24vw,16vh)}
+}
+
 </style>
   </head>
   <body data-page="tv">
@@ -4239,7 +4263,7 @@ async function malaysia(x){
   timer=setTimeout(finish,Math.max(1,at-ctx.currentTime+2)*1000)
  })
 }
-let azureReady=null, retryAfter=0;
+let azureReady=null, retryAfter=0, osmanError="";
 function osmanParts(x){
  if(!/^[ABCD][0-9]{3,4}$/.test(x.no)||!Number.isInteger(+x.d)||+x.d<1||+x.d>30)throw Error("Nombor panggilan tidak sah.");
  return [...x.no,"K"+Number(x.d)]
@@ -4250,11 +4274,11 @@ function deviceOsman(){
 async function getOsman(){
  if(!ctx)throw Error("Aktifkan audio TV dahulu.");
  if(!azureReady){
-   if(Date.now()<retryAfter)throw Error("Osman belum tersedia.");
+   if(Date.now()<retryAfter)throw Error(osmanError||"Osman belum tersedia.");
    azureReady=(async()=>{
     if(demo)throw Error("Azure memerlukan Web App.");
     const data=await api({op:"osmanBank"});
-    if(data.voice!=="ms-MY-OsmanNeural"||!data.clips)throw Error(data.error||"Audio Osman belum tersedia.");
+    if(data.voice!=="ms-MY-OsmanNeural"||!data.clips)throw Error(data.error||"Web App belum mengembalikan audio Osman. Semak versi deployment.");
     const keys=[..."ABCD0123456789",...Array.from({length:30},(_,i)=>"K"+(i+1))];
     const bank={};
     await Promise.all(keys.map(async k=>{
@@ -4268,14 +4292,14 @@ async function getOsman(){
       const start=Math.max(0,first/b.sampleRate-.04);
       bank[k]={b,start,len:Math.min(b.duration,last/b.sampleRate+.06)-start};
     }));
-    return bank;
-   })().catch(e=>{azureReady=null;retryAfter=Date.now()+60000;throw e})
+    osmanError="";return bank;
+   })().catch(e=>{azureReady=null;osmanError=e.message||"Audio Osman belum tersedia.";retryAfter=Date.now()+60000;throw e})
  }
  return azureReady;
 }
 async function playOsman(x){
  let timeout;
- const bank=await Promise.race([getOsman(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Masa menunggu tamat")),x.test?12000:3000)})]).finally(()=>clearTimeout(timeout));
+ const bank=await Promise.race([getOsman(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Masa menunggu tamat")),x.test?30000:10000)})]).finally(()=>clearTimeout(timeout));
  if(ctx.state!=="running")await ctx.resume();
  const output=ctx.createGain();
  output.gain.value=v.c.volume/100;
@@ -4304,7 +4328,7 @@ async function speak(x){
        notify("Suara Microsoft Osman pada peranti digunakan.",true);
        return speakDevice(x,deviceOsman());
      }
-     notify("Osman tidak tersedia. Suara sandaran sedang digunakan. Semak janaAudioOsman().",true);
+     notify("Suara sandaran digunakan. "+(e.message||"Audio Osman belum tersedia."),true);
      try{await malaysia(x);return}catch{notify("Aktifkan semula audio TV.",true);return}
    }
  }
@@ -4394,6 +4418,26 @@ function voices(){
  const saved=localStorage.getItem(ns+"voice10"+lang)
  $("voice").innerHTML=opts([...(lang==="ms-MY"?[["azure-osman","Microsoft Azure · Osman"]]:[]),base,...list.map(x=>[x.name,x.name])],saved||(lang==="ms-MY"?"azure-osman":base[0]))
 }
+
+function syncTvFullscreen(){
+ if(page!=="tv")return;
+ const browserFull=window.innerHeight>=screen.height-4&&window.innerWidth>=screen.width-4;
+ document.documentElement.classList.toggle("tv-fullscreen",Boolean(document.fullscreenElement)||browserFull);
+}
+async function toggleTvFullscreen(){
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else {
+     if(!enabled){unlock();enabled=true;if($("voice")?.value==="azure-osman")getOsman().catch(()=>{});}
+     await document.documentElement.requestFullscreen();
+   }
+ }catch(e){notify("Skrin penuh tidak tersedia. Gunakan F11.",true)}
+ syncTvFullscreen();
+}
+document.addEventListener("fullscreenchange",syncTvFullscreen);
+window.addEventListener("resize",syncTvFullscreen);
+syncTvFullscreen();
+
 function tv() {
   if (!$("focus")) {
     $("tools").innerHTML =
@@ -4536,17 +4580,15 @@ document.addEventListener("click", (ev) => {
     if($("voice").value==="azure-osman"){
       retryAfter=0;
       notify("Memuatkan suara Microsoft Azure Osman…")
-      getOsman().then(()=>notify("Suara Microsoft Azure Osman tersedia.")).catch(()=>notify(deviceOsman()?"Microsoft Osman pada peranti tersedia.":"Audio Osman belum tersedia. Semak janaAudioOsman().",true))
+      getOsman().then(()=>notify("Suara Microsoft Azure Osman tersedia.")).catch(e=>notify(deviceOsman()?"Microsoft Osman pada peranti tersedia.":"Audio Osman: "+e.message,true))
     }
     enabled = true;
     ev.target.textContent = "Uji audio";
     queue.push({ no: "A018", d: 1, test: true });
     play();
-  } else if (a === "full")
-    document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen();
-  else if (a === "move") {
+  } else if (a === "full") {
+    toggleTvFullscreen();
+  } else if (a === "move") {
     let current = v.rows.find((x) => x.d === d && x.status === "called");
     let k = prompt(
       "Pindah ke urusan\n" +
