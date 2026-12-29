@@ -993,6 +993,53 @@ html.tv-fullscreen #focus .number{font-size:min(15vw,26vh)}
  html.tv-fullscreen #focus .number{font-size:min(24vw,16vh)}
 }
 
+
+/* MIDNIGHT GOLD – CSS ringan, tiada pustaka grafik / imej latar tambahan. */
+body[data-page=tv]{color:#f7f0dc;background:radial-gradient(ellipse at 50% 0%,#26324b,#131b2e 55%,#090f1c);font-family:Arial,Helvetica,sans-serif}
+body[data-page=tv] header{background:transparent;border:0;color:#f7f0dc;box-shadow:none;align-items:center}
+body[data-page=tv] .brand{gap:clamp(9px,1.2vw,18px)}
+body[data-page=tv] .brand>div{color:#f7f0dc;font-size:clamp(16px,2.1vw,34px);letter-spacing:-.02em;text-transform:uppercase;padding-left:0;border:0}
+body[data-page=tv] .brand small{font-size:clamp(10px,1.05vw,17px);color:#aab5ca;text-transform:none;font-weight:400}
+body[data-page=tv] .crest{width:clamp(40px,4.2vw,68px);height:clamp(40px,4.2vw,68px);padding:5px;background:#fff;border-radius:13px;box-shadow:0 0 0 2px #d1aa62;object-fit:contain}
+body[data-page=tv] #tools{color:#f7f0dc;gap:8px}
+body[data-page=tv] #tools button,body[data-page=tv] #tools select{background:#243348;border:1px solid #806a46;color:#f5e4bd;box-shadow:none;border-radius:9px;font-size:clamp(11px,1vw,16px)}
+body[data-page=tv] #time{display:block;text-align:right;font-size:clamp(18px,2.2vw,37px);white-space:nowrap;line-height:1.15}
+body[data-page=tv] #time small{font-size:clamp(10px,1.1vw,18px);color:#aab5ca;font-weight:400}
+body[data-page=tv] .screen{grid-template-columns:1.18fr 1fr;gap:clamp(12px,1.45vw,24px)}
+body[data-page=tv] .screen section{border-radius:clamp(14px,1.75vw,28px)}
+body[data-page=tv] #focus{background:radial-gradient(ellipse at 48% 0%,#3c485c,transparent 70%),linear-gradient(145deg,#1b293e,#0c1425);border:2px solid #bd9852;box-shadow:inset 0 0 20px #e5b96712,0 5px 0 #080c15,0 12px 25px #0004;position:relative;padding:clamp(10px,2vw,32px)}
+body[data-page=tv] #focus::before{content:"";position:absolute;inset:clamp(7px,.8vw,13px);border:1px solid #dab36a37;border-radius:clamp(10px,1.2vw,19px);pointer-events:none}
+body[data-page=tv] #focus .eyebrow{color:#e5d9bd;font-size:clamp(14px,min(2vw,4vh),31px);letter-spacing:.08em;line-height:1.15;margin:0 0 min(2vh,18px)}
+body[data-page=tv] #focus .call-status{color:#f8d890;font-size:clamp(10px,min(1.1vw,2.4vh),18px);font-weight:700;letter-spacing:.12em;margin-bottom:min(1.2vh,10px)}
+body[data-page=tv] #focus .call-status i{display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#f8d890;vertical-align:middle;margin-right:7px}
+body[data-page=tv] #focus .number{font-size:min(15.6vw,28vh);font-weight:900;line-height:.94;letter-spacing:-.055em;margin:min(1.8vh,14px) 0;color:#efd08a;text-shadow:0 2px #fff2c0,0 5px #b78d45,0 9px #6e4d24,0 14px 14px #0007;animation:none;font-variant-numeric:tabular-nums}
+body[data-page=tv] #focus .number.long{font-size:min(12.8vw,24vh)}
+body[data-page=tv] #focus h1{color:#f6e0ad;text-shadow:none;font-weight:750;font-size:clamp(20px,min(3.5vw,7vh),57px);margin:min(2.2vh,18px) 0 0;letter-spacing:.03em}
+body[data-page=tv] #focus h1 strong{color:#fff;font-size:1.45em;font-variant-numeric:tabular-nums}
+body[data-page=tv] #history{background:linear-gradient(150deg,#26354a,#182336);color:#f7f0dc;border:1px solid #596270;box-shadow:0 5px #080f1c,0 12px 22px #0004;padding:clamp(12px,1.9vw,30px);gap:8px}
+body[data-page=tv] #recent{display:flex;flex-direction:column;flex:1;min-height:0;justify-content:flex-start}
+body[data-page=tv] #recent h2{font-size:clamp(16px,min(2.05vw,4.1vh),34px);color:#ecca83;margin:0 0 min(1.4vh,12px);line-height:1.2}
+body[data-page=tv] #history .line{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;flex:1;min-height:0;gap:clamp(4px,.7vw,12px);padding:min(1vh,9px) 8px;border-bottom:1px solid #ffffff18}
+body[data-page=tv] #history .line:first-of-type{background:#e6be6b17;border:1px solid #b9955340;border-radius:10px}
+body[data-page=tv] #history .line:last-child{border-bottom:0}
+body[data-page=tv] #history .line b{font-size:clamp(14px,min(2.12vw,4.2vh),37px);line-height:1.2;color:#f6edda;white-space:nowrap}
+body[data-page=tv] #history .line b:last-child{font-size:clamp(12px,min(1.65vw,3.5vh),28px);color:#f3d5a0;justify-self:end}
+body[data-page=tv] #history .line span{font-size:clamp(11px,min(1.35vw,3vh),22px);color:#d0d7e1;line-height:1.2}
+body[data-page=tv] #history.has-media .line{flex:0 1 auto;padding:.4vh 6px}
+body[data-page=tv] #history.has-media video,body[data-page=tv] #history.has-media img{max-height:17vh;width:100%;flex:0 1 auto;object-fit:contain}
+body[data-page=tv] #totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1vw,15px);margin:1.5vh 0;padding:0}
+body[data-page=tv] .gold-count{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:clamp(7px,1vw,16px) clamp(8px,1.3vw,21px);background:linear-gradient(170deg,#29364b,#182336);border:1px solid #695b43;border-radius:clamp(8px,1.2vw,19px);box-shadow:0 3px #080e1c;min-width:0}
+body[data-page=tv] .gold-count span{display:block;color:#f7f0dc;font-size:clamp(10px,1.05vw,17px);text-transform:uppercase;font-weight:700;line-height:1.1}
+body[data-page=tv] .gold-count small{display:block;color:#aab5ca;font-size:clamp(9px,.9vw,14px);margin-top:4px}
+body[data-page=tv] .gold-count b{font-size:clamp(20px,2.5vw,40px);line-height:1;color:#efcc85;font-variant-numeric:tabular-nums}
+body[data-page=tv] footer{background:linear-gradient(90deg,#7d602f,#e4bc69,#7d602f);color:#172035;box-shadow:inset 0 1px #fff2be;border:0;border-radius:10px;line-height:1.2;font-size:clamp(15px,1.5vw,25px);padding:.85vh 0;font-weight:900;letter-spacing:.09em}
+body[data-page=tv] footer span{animation-duration:32s;will-change:transform}
+html.tv-fullscreen body[data-page=tv] header{padding:.8vh 2.5vw}
+html.tv-fullscreen body[data-page=tv] main{gap:1.5vh;margin:1.3vh auto 1.8vh}
+html.tv-fullscreen body[data-page=tv] #totals{margin:0;padding:0}
+html.tv-fullscreen body[data-page=tv] #history .line{padding:min(1vh,9px) 8px}
+@media(max-width:760px){body[data-page=tv] .screen{grid-template-columns:1fr}html.tv-fullscreen body[data-page=tv] .screen{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body[data-page=tv] #focus .number{font-size:min(25vw,19vh)}body[data-page=tv] #focus .number.long{font-size:min(20vw,17vh)}body[data-page=tv] #totals{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-page=tv] .gold-count{padding:7px 10px}body[data-page=tv] #history .line b{font-size:clamp(12px,3vw,21px)}body[data-page=tv] #history .line b:last-child{font-size:clamp(11px,2.7vw,19px)}}
+
 </style>
   </head>
   <body data-page="tv">
@@ -3613,7 +3660,7 @@ let v,
   dialog = "",
   last = "",
   pending = null;
-$("subtitle").textContent = labels[page];
+$("subtitle").textContent = page==="tv"?"Perbadanan Kemajuan Perumahan Negeri Johor":labels[page];
 if (demo) {
   $("demo").hidden = false;
   $("demo").innerHTML =
@@ -3680,6 +3727,7 @@ function login() {
     (demo ? "Masuk demo" : "Log masuk") +
     "</button></form></section>";
 }
+let tvNetworkFailures=0;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3717,6 +3765,7 @@ async function run(op = "read", extra = {}) {
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
     if(op==="login"&&!$("proof"))activationUser=activationKey="";
     if (r.error) {
+      if(page==="tv")tvNetworkFailures++;
       if (r.error.includes("Sesi tamat")) {
         token = "";
         sessionStorage.removeItem(key);
@@ -3743,6 +3792,7 @@ async function run(op = "read", extra = {}) {
       sessionStorage.setItem(key, token);
     }
     v = r;
+    tvNetworkFailures=0;
     if (writing) $("alert").hidden = true;
     if (op === "transfer") {
       let to = r.rows.find((x) => x.no === p.current)?.to;
@@ -3764,6 +3814,7 @@ async function run(op = "read", extra = {}) {
       kioskTimer = setTimeout(reset, 20000);
     }
   } catch (err) {
+    if(page==="tv")tvNetworkFailures++;
     $("alert").dataset.offline = "1";
     notify(
       demo
@@ -4183,22 +4234,30 @@ function unlock() {
     ctx.resume();
   } catch {}
 }
-function chime() {
-  if (!ctx) return;
-  for (let [offset, hz] of [
-    [0, 880],
-    [0.36, 659],
-  ]) {
-    let tone = ctx.createOscillator(),
-      g = ctx.createGain(),
-      t = ctx.currentTime + offset;
-    tone.frequency.value = hz;
-    g.gain.setValueAtTime((0.24 * v.c.volume) / 100, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
-    tone.connect(g).connect(ctx.destination);
-    tone.start(t);
-    tone.stop(t + 0.8);
-  }
+// Bunyi mula adalah sebahagian daripada giliran audio yang sama.
+async function chime(){
+ if(!ctx||ctx.state!=="running")return;
+ const tones=[],base=ctx.currentTime+.02;
+ await new Promise(resolve=>{
+   let timer,done=false;
+   const finish=()=>{
+     if(done)return;done=true;clearTimeout(timer);
+     for(const {tone,gain} of tones){try{tone.stop();}catch{}try{tone.disconnect();gain.disconnect();}catch{}}
+     resolve();
+   };
+   try{
+     for(const [offset,hz] of [[0,880],[.36,659]]){
+       const tone=ctx.createOscillator(),gain=ctx.createGain(),at=base+offset;
+       tones.push({tone,gain});tone.frequency.value=hz;
+       gain.gain.setValueAtTime(.24*v.c.volume/100,at);
+       gain.gain.exponentialRampToValueAtTime(.0001,at+.75);
+       tone.connect(gain).connect(ctx.destination);
+       tone.start(at);tone.stop(at+.8);
+     }
+     tones.at(-1).tone.onended=finish;
+     timer=setTimeout(finish,2300);
+   }catch(e){finish();}
+ });
 }
 const words =
   "kosong satu dua tiga empat lima enam tujuh lapan sembilan sepuluh sebelas".split(
@@ -4239,15 +4298,16 @@ async function malaysia(x){
  output.gain.value=v.c.volume/100;
  output.connect(ctx.destination);
  let at=ctx.currentTime+.05,last;
+ const sources=[];
  for(const key of keys){
    if(key.startsWith("K"))at+=.28;
    const item=ctx.createBufferSource();
-   item.buffer=bank[key];item.connect(output);item.start(at);
+   item.buffer=bank[key];item.connect(output);sources.push(item);item.start(at);
    at+=item.buffer.duration+.055;last=item;
  }
  await new Promise(resolve=>{
    let timer;let ended=false;
-   const finish=()=>{if(ended)return;ended=true;clearTimeout(timer);output.disconnect();resolve()};
+   const finish=()=>{if(ended)return;ended=true;clearTimeout(timer);for(const item of sources){try{item.stop()}catch{}try{item.disconnect()}catch{}}output.disconnect();resolve()};
    last.onended=finish;timer=setTimeout(finish,(at-ctx.currentTime+2)*1000);
  });
 }
@@ -4299,34 +4359,62 @@ function speakDevice(x, preferred) {
     speechSynthesis.speak(u);
   });
 }
-async function play() {
-  if (playing) return;
-  playing = true;
-  try {
-    while (queue.length) {
-      let x = queue.shift();
-      highlight(x);
-      chime();
-      await delay(1100);
-      for (let i = 0; i < (x.test ? 1 : v.c.repeat); i++) {
-        await speak(x);
-        await delay(900);
-      }
-    }
-  } finally {
-    playing = false;
-    highlight(v.calls.at(-1));
-  }
+// FIFO tunggal. Hanya fungsi ini boleh memulakan bunyi panggilan.
+// Panggilan semula mempunyai seq baharu dan ialah acara baharu.
+async function play(){
+ if(playing||!enabled)return;
+ playing=true;
+ try{
+   while(queue.length){
+     const x=queue.shift();
+     try{
+       highlight(x);
+       await chime();
+       await delay(220);
+       const repetitions=x.test?1:Math.max(1,Math.min(3,Number(v.c.repeat)||1));
+       for(let i=0;i<repetitions;i++){
+         await speak(x);
+         await delay(i===repetitions-1?900:700);
+       }
+     }catch(err){notify("Audio terganggu: "+(err.message||"semak peranti TV"),true);}
+   }
+ }finally{
+   playing=false;
+   highlight(latestTvCall);
+   if(queue.length&&enabled)queueMicrotask(play);
+ }
 }
-function highlight(x) {
-  $("focus").innerHTML =
-    '<div class="eyebrow">' +
-    (x ? (x.test ? "Ujian audio" : names[x.no[0]]) : "Selamat datang") +
-    '</div><div class="number">' +
-    (x?.no || "—") +
-    "</div><h1>Kaunter " +
-    (x ? pad(x.d) : "—") +
-    "</h1>";
+let latestTvCall=null;
+function collectTvCalls(date,calls){
+ // Data daripada Sheet mempunyai seq unik, meningkat mengikut turutan lock.
+ const ordered=(Array.isArray(calls)?calls:[])
+   .filter(x=>Number.isSafeInteger(x.seq)&&x.seq>0)
+   .slice().sort((a,b)=>a.seq-b.seq);
+ latestTvCall=ordered.length?{...ordered.at(-1),callDate:date}:null;
+ if(!tvDay){
+   // Paparan baru dibuka: jangan ulang semua sejarah yang sudah dipanggil.
+   tvDay=date;cursor=ordered.at(-1)?.seq||0;
+   return ordered;
+ }
+ if(tvDay!==date){tvDay=date;cursor=0;}
+ for(const call of ordered){
+   if(call.seq<=cursor)continue;
+   cursor=call.seq;
+   if(enabled)queue.push({...call,callDate:date});
+ }
+ if(enabled&&queue.length)play();
+ return ordered;
+}
+let goldFocusKey="";
+function highlight(x){
+ const focus=$("focus");if(!focus)return;
+ const mark=x?JSON.stringify([x.callDate||v.date,x.seq,x.no,x.d,!!x.test]):"empty";
+ if(mark===goldFocusKey)return;
+ goldFocusKey=mark;
+ focus.innerHTML='<div class="call-status"><i></i>'+ (x?"SEDANG DIPANGGIL":"SISTEM GILIRAN")+'</div>'+
+ '<div class="eyebrow">'+esc(x?(x.test?"Ujian audio":names[x.no[0]]||"Giliran"):"Selamat datang")+'</div>'+
+ '<div class="number'+(x?.no?.length>4?' long':'')+'">'+esc(x?.no||"—")+'</div>'+
+ '<h1>KAUNTER <strong>'+esc(x?pad(x.d):"—")+'</strong></h1>';
 }
 function voiceList(){
  const lang=$("language").value
@@ -4360,6 +4448,7 @@ document.addEventListener("fullscreenchange",syncTvFullscreen);
 window.addEventListener("resize",syncTvFullscreen);
 syncTvFullscreen();
 
+let goldHistoryKey="",goldCountsKey="",goldClockKey="";
 function tv() {
   if (!$("focus")) {
     $("tools").innerHTML =
@@ -4372,25 +4461,18 @@ function tv() {
     $("main").innerHTML =
       '<div class="screen"><section id="focus"></section><section class="paper" id="history"></section></div><div id="totals"></div><footer></footer>';
   }
-  if (tvDay !== v.date) {
-    tvDay = v.date;
-    cursor = v.calls.at(-1)?.seq || 0;
-    queue = [];
-  }
-  $("time").textContent = clock(v.time);
-  let newer = v.calls.filter((x) => x.seq > cursor);
-  if (enabled && newer.length) {
-    queue.push(...newer.filter((x) => v.time - x.time < 120000));
-    play();
-  }
-  cursor = v.calls.at(-1)?.seq || 0;
-  if (!playing && last !== v.date + cursor) {
-    highlight(v.calls.at(-1));
-    last = v.date + cursor;
+  const orderedCalls=collectTvCalls(v.date,v.calls);
+  const dateText=new Date(v.time).toLocaleDateString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const minute=clock(v.time), hour=Number(minute.slice(0,2));
+  const hm=String(hour%12||12).padStart(2,"0")+minute.slice(2)+" "+(hour<12?"PAGI":hour<19?"PETANG":"MALAM");
+  const clockKey=hm+dateText;if(clockKey!==goldClockKey){$("time").innerHTML=esc(hm)+"<small>"+esc(dateText)+"</small>";goldClockKey=clockKey;}
+  if(!playing&&last!==v.date+cursor){
+    highlight(latestTvCall);
+    last=v.date+cursor;
   }
   let html =
     "<h2>Panggilan terkini</h2>" +
-    v.calls
+    orderedCalls
       .slice(-5)
       .reverse()
       .map(
@@ -4404,8 +4486,10 @@ function tv() {
           "</b></div>",
       )
       .join("");
-  if (mediaKey !== v.c.media) {
+  if (mediaKey !== v.c.media || !$("recent")) {
     mediaKey = v.c.media;
+    goldHistoryKey="";
+    $("history").classList.toggle("has-media",Boolean(mediaKey));
     $("history").innerHTML =
       '<div id="recent"></div>' +
       (mediaKey
@@ -4416,13 +4500,17 @@ function tv() {
           : '<img alt="Hebahan" src="' + esc(mediaKey) + '">'
         : "");
   }
-  $("recent").innerHTML = html;
-  $("totals").innerHTML = codes
-    .map((k) => "<span>" + names[k] + " · " + v.counts[k] + " menunggu</span>")
-    .join("");
+  if(html!==goldHistoryKey){$("recent").innerHTML=html;goldHistoryKey=html;}
+  const countsKey=codes.map(k=>v.counts[k]).join("|");
+  if(countsKey!==goldCountsKey){
+    $("totals").innerHTML=codes.map(k=>'<div class="gold-count"><div><span>'+names[k]+'</span><small>Menunggu</small></div><b>'+pad(v.counts[k])+'</b></div>').join("");
+    goldCountsKey=countsKey;
+  }
   let footer = document.querySelector("footer");
-  const welcome="SELAMAT DATANG KE PKPJ";
-  let announcement=welcome+(v.c.notice&&v.c.notice.toUpperCase()!==welcome?"   •   "+v.c.notice:"");
+  const welcome="SELAMAT DATANG KE PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR (PKPJ)";
+  const notice=(v.c.notice||"").trim();
+  const isWelcome=[welcome,"SELAMAT DATANG KE PKPJ"].includes(notice.toUpperCase().replace(/[.!]+$/,""));
+  const announcement=welcome+(notice&&!isWelcome?"   •   "+notice:"");
   if(footer.textContent!==announcement)footer.innerHTML="<span>"+esc(announcement)+"</span>";
 }
 function render() {
@@ -4501,7 +4589,8 @@ document.addEventListener("click", (ev) => {
     if($("language").value==="ms-MY")loadBank().catch(()=>{});
     enabled = true;
     ev.target.textContent = "Uji audio";
-    queue.push({ no: "A018", d: 1, test: true });
+    if(playing||queue.length){notify("Panggilan sedang berjalan. Uji audio selepas giliran selesai.");return;}
+    queue.push({no:"A018",d:1,test:true,callDate:v.date});
     play();
   } else if (a === "full") {
     toggleTvFullscreen();
@@ -4582,23 +4671,14 @@ document.addEventListener("submit", (e) => {
     notify(err.message);
   }
 });
-run();
-setInterval(
-  () => {
-    if (
-      !busy &&
-      (!secure || token) &&
-      (page === "tv" || page === "staff" || !document.hidden)
-    )
-      run();
-  },
-  demo
-    ? 1200
-    : { tv: 2400, staff: 4500, kiosk: 15000, index: 16000, admin: 12000 }[page],
-);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !busy) run();
-});
+// Satu permintaan TV pada satu masa; backoff apabila rangkaian gagal.
+async function pollTV(){
+ await run();
+ const base=demo?1200:2400;
+ const pause=Math.min(16000,base*Math.pow(2,Math.min(tvNetworkFailures,3)));
+ setTimeout(pollTV,pause+Math.floor(Math.random()*350));
+}
+pollTV();
 
 </script>
   </body>
