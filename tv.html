@@ -4240,18 +4240,21 @@ async function malaysia(x){
  })
 }
 let azureReady=null, retryAfter=0;
-function yasminParts(x){
+function osmanParts(x){
  if(!/^[ABCD][0-9]{3,4}$/.test(x.no)||!Number.isInteger(+x.d)||+x.d<1||+x.d>30)throw Error("Nombor panggilan tidak sah.");
  return [...x.no,"K"+Number(x.d)]
 }
-async function getYasmin(){
+function deviceOsman(){
+ return (window.speechSynthesis?.getVoices()||[]).find(y=>/^ms[-_]my$/i.test(y.lang)&&/\bosman(?:neural)?\b/i.test(y.name)&&/microsoft/i.test(y.name));
+}
+async function getOsman(){
  if(!ctx)throw Error("Aktifkan audio TV dahulu.");
  if(!azureReady){
-   if(Date.now()<retryAfter)throw Error("Yasmin belum tersedia.");
+   if(Date.now()<retryAfter)throw Error("Osman belum tersedia.");
    azureReady=(async()=>{
     if(demo)throw Error("Azure memerlukan Web App.");
-    const data=await api({op:"yasminBank"});
-    if(data.voice!=="ms-MY-YasminNeural"||!data.clips)throw Error(data.error||"Audio Yasmin belum tersedia.");
+    const data=await api({op:"osmanBank"});
+    if(data.voice!=="ms-MY-OsmanNeural"||!data.clips)throw Error(data.error||"Audio Osman belum tersedia.");
     const keys=[..."ABCD0123456789",...Array.from({length:30},(_,i)=>"K"+(i+1))];
     const bank={};
     await Promise.all(keys.map(async k=>{
@@ -4270,15 +4273,15 @@ async function getYasmin(){
  }
  return azureReady;
 }
-async function playYasmin(x){
+async function playOsman(x){
  let timeout;
- const bank=await Promise.race([getYasmin(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Masa menunggu tamat")),x.test?12000:3000)})]).finally(()=>clearTimeout(timeout));
+ const bank=await Promise.race([getOsman(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Masa menunggu tamat")),x.test?12000:3000)})]).finally(()=>clearTimeout(timeout));
  if(ctx.state!=="running")await ctx.resume();
  const output=ctx.createGain();
  output.gain.value=v.c.volume/100;
  output.connect(ctx.destination);
  let at=ctx.currentTime+.055,end;
- for(const k of yasminParts(x)){
+ for(const k of osmanParts(x)){
   const {b,start,len}=bank[k];
   if(k.startsWith("K"))at+=.28;
   end=ctx.createBufferSource();end.buffer=b;end.connect(output);
@@ -4294,10 +4297,14 @@ async function playYasmin(x){
 }
 
 async function speak(x){
- if($("language").value==="ms-MY"&&$("voice").value==="azure-yasmin"){
-   try{await playYasmin(x);return}
+ if($("language").value==="ms-MY"&&$("voice").value==="azure-osman"){
+   try{await playOsman(x);if(x.test)notify("Ujian Microsoft Azure Osman selesai.");return}
    catch(e){
-     notify("Yasmin tidak tersedia. Suara Malaysia terbina dalam sedang digunakan.",true);
+     if(deviceOsman()){
+       notify("Suara Microsoft Osman pada peranti digunakan.",true);
+       return speakDevice(x,deviceOsman());
+     }
+     notify("Osman tidak tersedia. Suara sandaran sedang digunakan. Semak janaAudioOsman().",true);
      try{await malaysia(x);return}catch{notify("Aktifkan semula audio TV.",true);return}
    }
  }
@@ -4308,7 +4315,7 @@ async function speak(x){
  return speakDevice(x)
 }
 
-function speakDevice(x) {
+function speakDevice(x, preferred) {
   return new Promise((resolve) => {
     if (!window.speechSynthesis) {
       notify("Suara tidak tersedia. Gunakan pelayar lain.", true);
@@ -4329,7 +4336,7 @@ function speakDevice(x) {
     let voices = voiceList();
     u.lang = $("language").value;
     u.voice =
-      voices.find((y) => y.name === $("voice")?.value) || voices[0] || null;
+      preferred || voices.find((y) => y.name === $("voice")?.value) || voices[0] || null;
     u.volume = v.c.volume / 100;
     u.rate = 0.92;
     let timer = setTimeout(() => {
@@ -4384,13 +4391,13 @@ function voices(){
  if(!$("voice"))return
  const list=voiceList(),lang=$("language").value;
  const base=lang==="ms-MY"?["built-in","Suara Malaysia · Sandaran"]:["",list.length?"Suara automatik":"Tiada suara "+lang]
- const saved=localStorage.getItem(ns+"voice9"+lang)
- $("voice").innerHTML=opts([...(lang==="ms-MY"?[["azure-yasmin","Microsoft Azure · Yasmin"]]:[]),base,...list.map(x=>[x.name,x.name])],saved||(lang==="ms-MY"?"azure-yasmin":base[0]))
+ const saved=localStorage.getItem(ns+"voice10"+lang)
+ $("voice").innerHTML=opts([...(lang==="ms-MY"?[["azure-osman","Microsoft Azure · Osman"]]:[]),base,...list.map(x=>[x.name,x.name])],saved||(lang==="ms-MY"?"azure-osman":base[0]))
 }
 function tv() {
   if (!$("focus")) {
     $("tools").innerHTML =
-      '<select id="language" aria-label="Bahasa panggilan">'+opts([["ms-MY","Bahasa Malaysia"],["en-GB","English"]],localStorage.getItem(ns+"language9")||"ms-MY")+'</select><select aria-label="Suara panggilan" id="voice"></select>' +
+      '<select id="language" aria-label="Bahasa panggilan">'+opts([["ms-MY","Bahasa Malaysia"],["en-GB","English"]],localStorage.getItem(ns+"language10")||"ms-MY")+'</select><select aria-label="Suara panggilan" id="voice"></select>' +
       btn("Aktifkan & uji audio", "sound") +
       btn("Skrin penuh", "full") +
       '<b id="time"></b>';
@@ -4526,10 +4533,10 @@ document.addEventListener("click", (ev) => {
   } else if (a === "sound") {
     unlock();
     if($("language").value==="ms-MY")loadBank().catch(()=>{});
-    if($("voice").value==="azure-yasmin"){
+    if($("voice").value==="azure-osman"){
       retryAfter=0;
-      notify("Memuatkan suara Microsoft Azure Yasmin…")
-      getYasmin().then(()=>notify("Suara Microsoft Azure Yasmin tersedia.")).catch(()=>notify("Audio Yasmin belum tersedia. Menggunakan suara sandaran.",true))
+      notify("Memuatkan suara Microsoft Azure Osman…")
+      getOsman().then(()=>notify("Suara Microsoft Azure Osman tersedia.")).catch(()=>notify(deviceOsman()?"Microsoft Osman pada peranti tersedia.":"Audio Osman belum tersedia. Semak janaAudioOsman().",true))
     }
     enabled = true;
     ev.target.textContent = "Uji audio";
@@ -4573,9 +4580,9 @@ document.addEventListener("change", (e) => {
     sessionStorage.setItem(key + "desk", d);
     render();
   }
-  if(e.target.id==="language"){localStorage.setItem(ns+"language9",e.target.value);voices()}
+  if(e.target.id==="language"){localStorage.setItem(ns+"language10",e.target.value);voices()}
   if (e.target.id === "voice")
-    localStorage.setItem(ns + "voice9"+$("language").value, e.target.value);
+    localStorage.setItem(ns + "voice10"+$("language").value, e.target.value);
 });
 document.addEventListener("focusin", (e) => {
   if (e.target.closest("#settings")) dirty = true;
