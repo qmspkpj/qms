@@ -4239,7 +4239,68 @@ async function malaysia(x){
   timer=setTimeout(finish,Math.max(1,at-ctx.currentTime+2)*1000)
  })
 }
+let azureReady=null, retryAfter=0;
+function yasminParts(x){
+ if(!/^[ABCD][0-9]{3,4}$/.test(x.no)||!Number.isInteger(+x.d)||+x.d<1||+x.d>30)throw Error("Nombor panggilan tidak sah.");
+ return [...x.no,"K"+Number(x.d)]
+}
+async function getYasmin(){
+ if(!ctx)throw Error("Aktifkan audio TV dahulu.");
+ if(!azureReady){
+   if(Date.now()<retryAfter)throw Error("Yasmin belum tersedia.");
+   azureReady=(async()=>{
+    if(demo)throw Error("Azure memerlukan Web App.");
+    const data=await api({op:"yasminBank"});
+    if(data.voice!=="ms-MY-YasminNeural"||!data.clips)throw Error(data.error||"Audio Yasmin belum tersedia.");
+    const keys=[..."ABCD0123456789",...Array.from({length:30},(_,i)=>"K"+(i+1))];
+    const bank={};
+    await Promise.all(keys.map(async k=>{
+      const bytes=Uint8Array.from(atob(data.clips[k]),c=>c.charCodeAt(0));
+      const b=await ctx.decodeAudioData(bytes.buffer);
+      let first=0,last=b.length;
+      const ch=b.getChannelData(0);
+      while(first<last&&Math.abs(ch[first])<.002)first++;
+      while(last>first&&Math.abs(ch[last-1])<.002)last--;
+      if(last-first<.04*b.sampleRate)throw Error("Audio kosong");
+      const start=Math.max(0,first/b.sampleRate-.04);
+      bank[k]={b,start,len:Math.min(b.duration,last/b.sampleRate+.06)-start};
+    }));
+    return bank;
+   })().catch(e=>{azureReady=null;retryAfter=Date.now()+60000;throw e})
+ }
+ return azureReady;
+}
+async function playYasmin(x){
+ let timeout;
+ const bank=await Promise.race([getYasmin(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Masa menunggu tamat")),x.test?12000:3000)})]).finally(()=>clearTimeout(timeout));
+ if(ctx.state!=="running")await ctx.resume();
+ const output=ctx.createGain();
+ output.gain.value=v.c.volume/100;
+ output.connect(ctx.destination);
+ let at=ctx.currentTime+.055,end;
+ for(const k of yasminParts(x)){
+  const {b,start,len}=bank[k];
+  if(k.startsWith("K"))at+=.28;
+  end=ctx.createBufferSource();end.buffer=b;end.connect(output);
+  end.start(at,start,len);
+  at+=len+.075;
+ }
+ await new Promise(resolve=>{
+   let timer;
+   const finish=()=>{clearTimeout(timer);output.disconnect();resolve()};
+   end.onended=finish;
+   timer=setTimeout(finish,(at-ctx.currentTime+2)*1000);
+ });
+}
+
 async function speak(x){
+ if($("language").value==="ms-MY"&&$("voice").value==="azure-yasmin"){
+   try{await playYasmin(x);return}
+   catch(e){
+     notify("Yasmin tidak tersedia. Suara Malaysia terbina dalam sedang digunakan.",true);
+     try{await malaysia(x);return}catch{notify("Aktifkan semula audio TV.",true);return}
+   }
+ }
  if($("language").value==="ms-MY"&&($("voice").value==="built-in"||!voiceList().length)){
   try{await malaysia(x);return}
   catch(err){if(!voiceList().length){notify("Audio tidak aktif. Tekan Uji audio sekali lagi.");return}}
@@ -4322,14 +4383,14 @@ function voiceList(){
 function voices(){
  if(!$("voice"))return
  const list=voiceList(),lang=$("language").value;
- const base=lang==="ms-MY"?["built-in","Wanita Malaysia · Terbina dalam"]:["",list.length?"Suara automatik":"Tiada suara "+lang]
- const saved=localStorage.getItem(ns+"voice6"+lang)
- $("voice").innerHTML=opts([base,...list.map(x=>[x.name,x.name])],saved||base[0])
+ const base=lang==="ms-MY"?["built-in","Suara Malaysia · Sandaran"]:["",list.length?"Suara automatik":"Tiada suara "+lang]
+ const saved=localStorage.getItem(ns+"voice9"+lang)
+ $("voice").innerHTML=opts([...(lang==="ms-MY"?[["azure-yasmin","Microsoft Azure · Yasmin"]]:[]),base,...list.map(x=>[x.name,x.name])],saved||(lang==="ms-MY"?"azure-yasmin":base[0]))
 }
 function tv() {
   if (!$("focus")) {
     $("tools").innerHTML =
-      '<select id="language" aria-label="Bahasa panggilan">'+opts([["ms-MY","Bahasa Malaysia"],["en-GB","English"]],localStorage.getItem(ns+"language6")||"ms-MY")+'</select><select aria-label="Suara panggilan" id="voice"></select>' +
+      '<select id="language" aria-label="Bahasa panggilan">'+opts([["ms-MY","Bahasa Malaysia"],["en-GB","English"]],localStorage.getItem(ns+"language9")||"ms-MY")+'</select><select aria-label="Suara panggilan" id="voice"></select>' +
       btn("Aktifkan & uji audio", "sound") +
       btn("Skrin penuh", "full") +
       '<b id="time"></b>';
@@ -4465,6 +4526,11 @@ document.addEventListener("click", (ev) => {
   } else if (a === "sound") {
     unlock();
     if($("language").value==="ms-MY")loadBank().catch(()=>{});
+    if($("voice").value==="azure-yasmin"){
+      retryAfter=0;
+      notify("Memuatkan suara Microsoft Azure Yasmin…")
+      getYasmin().then(()=>notify("Suara Microsoft Azure Yasmin tersedia.")).catch(()=>notify("Audio Yasmin belum tersedia. Menggunakan suara sandaran.",true))
+    }
     enabled = true;
     ev.target.textContent = "Uji audio";
     queue.push({ no: "A018", d: 1, test: true });
@@ -4507,9 +4573,9 @@ document.addEventListener("change", (e) => {
     sessionStorage.setItem(key + "desk", d);
     render();
   }
-  if(e.target.id==="language"){localStorage.setItem(ns+"language6",e.target.value);voices()}
+  if(e.target.id==="language"){localStorage.setItem(ns+"language9",e.target.value);voices()}
   if (e.target.id === "voice")
-    localStorage.setItem(ns + "voice6"+$("language").value, e.target.value);
+    localStorage.setItem(ns + "voice9"+$("language").value, e.target.value);
 });
 document.addEventListener("focusin", (e) => {
   if (e.target.closest("#settings")) dirty = true;
