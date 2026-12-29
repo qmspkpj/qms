@@ -1028,10 +1028,10 @@ function validate(c) {
   check(
     Array.isArray(c.desks) &&
       c.desks.length >= 1 &&
-      c.desks.length <= 30 &&
+      c.desks.length <= 15 &&
       c.desks.every((x) => /^[ABCD]{1,4}$/.test(x)) &&
       codes.every((k) => c.desks.some((x) => x.includes(k))),
-    "Tetapkan sekurang-kurangnya satu kaunter untuk setiap urusan.",
+    "Tetapkan 1–15 kaunter dan sekurang-kurangnya satu kaunter untuk setiap urusan.",
   );
   check(
     [1, 2, 3].includes(c.repeat) &&
@@ -4363,7 +4363,7 @@ document.addEventListener("click",e=>{
  if(e.target.id==="undoDesk"){drawDesks(v.c.desks);return}
  const ds=readDesks()
  if(e.target.id==="moreDesk"){
-  if(ds.length>=30)return notify("Maksimum 30 kaunter.")
+  if(ds.length>=15)return notify("Maksimum 15 kaunter.")
   ds.push("")
  }else{
   if(ds.length<=1)return notify("Sekurang-kurangnya satu kaunter diperlukan.")
