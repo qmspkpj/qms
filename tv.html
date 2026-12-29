@@ -3728,6 +3728,7 @@ function login() {
     "</button></form></section>";
 }
 let tvNetworkFailures=0;
+let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3751,6 +3752,7 @@ async function run(op = "read", extra = {}) {
       id,
       token,
       tv: page === "tv",
+      ...(op==="read"&&v?.rev&&lastViewId===id&&lastViewToken===token?{since:v.rev}:{}),
       request: uid(),
       newId: uid(),
       date: v?.date,
@@ -3765,6 +3767,7 @@ async function run(op = "read", extra = {}) {
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
     if(op==="login"&&!$("proof"))activationUser=activationKey="";
     if (r.error) {
+      fastFailures++;
       if(page==="tv")tvNetworkFailures++;
       if (r.error.includes("Sesi tamat")) {
         token = "";
@@ -3791,6 +3794,14 @@ async function run(op = "read", extra = {}) {
       token = r.session;
       sessionStorage.setItem(key, token);
     }
+    fastFailures=0;
+    if(r.same&&v){
+      v={...v,...r};
+      if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
+      tvNetworkFailures=0;tv();
+      return;
+    }
+    lastViewId=p.id;lastViewToken=token;
     v = r;
     tvNetworkFailures=0;
     if (writing) $("alert").hidden = true;
@@ -3814,6 +3825,7 @@ async function run(op = "read", extra = {}) {
       kioskTimer = setTimeout(reset, 20000);
     }
   } catch (err) {
+    fastFailures++;
     if(page==="tv")tvNetworkFailures++;
     $("alert").dataset.offline = "1";
     notify(
