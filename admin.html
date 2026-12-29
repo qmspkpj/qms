@@ -969,6 +969,20 @@ body[data-page=tv] header{flex-wrap:wrap}
 body[data-page=tv] footer{font-weight:800;letter-spacing:.08em;color:#fff3ad;background:linear-gradient(120deg,#2a2472,#41419c);border-block:1px solid #716bb8}
 footer span{animation-duration:19s;animation-delay:-6s}
 @media(min-width:761px) and (max-width:1100px){body[data-page=tv] .screen section{height:57vh}body[data-page=tv] #tools>*{font-size:12px;padding:6px}}
+.deskGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.deskGrid fieldset{margin:0;min-width:0;border:1px solid #d5def3;border-radius:18px;background:#f5f7ff;padding:13px}
+.deskGrid legend{font-weight:750;font-size:18px}.chips{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.chips label{margin:0;position:relative;cursor:pointer}
+.chips input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%;width:100%}
+.chips span{display:grid;place-items:center;min-width:48px;min-height:45px;border-radius:12px;box-shadow:0 3px 0 #cfdaef;background:white;font-size:15px}
+.chips input:focus-visible+span{outline:3px solid #c19518;outline-offset:3px}
+.chips input:checked+span{color:white;background:linear-gradient(#6257e2,#3832b1);box-shadow:0 3px 0 #22216b}
+.chips input:checked+span:before{content:"✓";font-size:12px;line-height:1}
+#counters .actions{flex-wrap:wrap;justify-content:flex-end}
+#counters .actions button{width:auto;margin-bottom:5px;padding:12px;font-size:14px}
+#counters>.actions{margin-top:12px}
+@media(max-width:520px){#counters .actions{gap:8px}#counters .actions button{font-size:13px;padding:11px 8px}.chips{gap:8px}.chips span{min-width:44px}}
+@media print{#counters{display:none}}
 </style>
   </head>
   <body data-page="admin">
@@ -3795,7 +3809,7 @@ const opts = (arr, selected) =>
     .join("");
 const labels = {
   index: "Nombor giliran",
-  kiosk: "Kiosk layan diri",
+  kiosk: "Paparan telefon",
   tv: "Paparan giliran",
   staff: "Portal petugas",
   admin: "Pentadbiran",
@@ -4231,7 +4245,7 @@ function report() {
       ["Kaunter", "Urusan", "Status"],
       ...v.c.desks.map((x, i) => [
         pad(i + 1),
-        x,
+        [...x].map(k=>names[k]).join(" / "),
         v.paused[i + 1]
           ? "Rehat"
           : v.rows.find((r) => r.d === i + 1 && r.status === "called")?.no ||
@@ -4242,7 +4256,7 @@ function report() {
 }
 const routes=[
  ["index","Pemohon"],["staff","Portal petugas"],["tv","Paparan giliran & suara"],
- ["kiosk","Kiosk"],["qr","Kod QR"],["admin","Pentadbiran"]
+ ["kiosk","Paparan telefon"],["qr","Kod QR"],["admin","Pentadbiran"]
 ];
 function linkPanel(){
  return '<section id="links" class="paper"><div class="linkhead"><h2>Pautan Sistem</h2>'+btn("Urus ID & kata laluan","accounts","primary")+'</div><div class="routes">'+routes.map(([name,title])=>{
@@ -4284,7 +4298,7 @@ async function manage(op="accounts",extra={}){
   <button class="primary">Simpan & log masuk semula</button></form></details>
   <h3 id="editTitle">Tambah petugas</h3>
   <form id="editStaff"><div class="pair"><label>ID petugas<input id="staffId" required maxlength="30" autocomplete="off"></label>
-  <label>Kata laluan<input id="staffPass" required minlength="12" type="password" autocomplete="new-password" placeholder="Minimum 12 aksara"></label></div>
+  <label>Kata laluan<input id="staffPass" required minlength="1" type="password" autocomplete="new-password" placeholder="Minimum 1 aksara"></label></div>
   <div class="actions"><button class="primary">Simpan petugas</button><button type="button" id="newStaff">Kosongkan</button></div></form>
   <h3>Senarai petugas</h3>${r.accounts.map((a,i)=>`<div class="acctRow"><div><b>${esc(a.id)}</b><small>${a.enabled?"Aktif":"Tidak aktif"}</small></div><button data-edit="${i}">Ubah</button><button data-toggle="${i}">${a.enabled?"Nyahaktif":"Aktifkan"}</button></div>`).join("")}`
   box.scrollTop=0
@@ -4304,13 +4318,60 @@ document.addEventListener("click",async ev=>{
   $("editStaff").dataset.original=a?.id||""
   $("editTitle").textContent=a?"Ubah petugas · "+a.id:"Tambah petugas"
   $("staffId").value=a?.id||"";$("staffPass").value="";$("staffPass").required=!a
-  $("staffPass").placeholder=a?"Kosongkan untuk kekalkan":"Minimum 12 aksara"
+  $("staffPass").placeholder=a?"Kosongkan untuk kekalkan":"Minimum 1 aksara"
   $("staffId").focus()
  }
  if(b.dataset.toggle!==undefined){
   const a=accountState.accounts[b.dataset.toggle]
   if(confirm((a.enabled?"Nyahaktifkan ":"Aktifkan ")+a.id+"?"))manage("accountEdit",{action:"toggle",original:a.id,staffId:a.id,enabled:!a.enabled})
  }
+})
+
+function counterGrid(desks){
+ return '<div class="deskGrid">'+codes.map(k=>`<fieldset><legend>${names[k]}</legend><small id="assigned${k}">${assignedText(desks,k)}</small><div class="chips">${desks.map((d,i)=>`<label><input type="checkbox" data-desk="${i}" data-service="${k}" aria-label="${names[k]} Kaunter ${pad(i+1)}" ${d.includes(k)?"checked":""}><span>${pad(i+1)}</span></label>`).join("")}</div></fieldset>`).join("")+'</div>'
+}
+function assignedText(desks,k){
+ const numbers=desks.flatMap((d,i)=>d.includes(k)?[pad(i+1)]:[])
+ return numbers.length?"Kaunter "+numbers.join(", "):"Pilih sekurang-kurangnya satu kaunter"
+}
+function readDesks(){
+ let form=$("counters")
+ const desks=Array(Number(form.dataset.count)).fill("")
+ for(const el of form.querySelectorAll("[data-desk]:checked"))desks[+el.dataset.desk]+=el.dataset.service
+ return desks
+}
+function counterPanel(desks){
+ return `<form id="counters" class="paper" data-count="${desks.length}"><div class="linkhead"><h2>Kaunter mengikut urusan</h2><div class="actions"><button type="button" id="lessDesk">− Kurangkan</button><b id="deskTotal">${desks.length}</b><button type="button" id="moreDesk">+ Tambah kaunter</button></div></div>
+ <p>Tandakan nombor kaunter untuk setiap urusan. Satu kaunter boleh menerima lebih daripada satu jenis urusan.</p>
+ <div id="choices">${counterGrid(desks)}</div>
+ <div class="actions"><button type="button" id="undoDesk">Batal perubahan</button><button class="primary">Simpan kaunter</button></div></form>`
+}
+function drawDesks(ds){
+ $("choices").innerHTML=counterGrid(ds)
+ $("deskTotal").textContent=ds.length
+ $("counters").dataset.count=ds.length
+}
+document.addEventListener("change",e=>{
+ if(!e.target.matches("#counters [data-desk]"))return
+ dirty=true
+ const ds=readDesks()
+ for(const k of codes)$("assigned"+k).textContent=assignedText(ds,k)
+})
+document.addEventListener("click",e=>{
+ if(!["moreDesk","lessDesk","undoDesk"].includes(e.target.id))return
+ dirty=true
+ if(e.target.id==="undoDesk"){drawDesks(v.c.desks);return}
+ const ds=readDesks()
+ if(e.target.id==="moreDesk"){
+  if(ds.length>=30)return notify("Maksimum 30 kaunter.")
+  ds.push("")
+ }else{
+  if(ds.length<=1)return notify("Sekurang-kurangnya satu kaunter diperlukan.")
+  if(v.rows.some(x=>x.d===ds.length&&x.status==="called"))return notify("Selesaikan panggilan aktif dahulu.")
+  if(ds.at(-1)&&!confirm("Keluarkan Kaunter "+pad(ds.length)+" daripada semua urusan?"))return
+  ds.pop()
+ }
+ drawDesks(ds)
 })
 
 function admin() {
@@ -4328,7 +4389,7 @@ function admin() {
     attr +
     "></label>";
   return (
-    linkPanel()+'<div id="stats">' +
+    linkPanel()+counterPanel(c.desks)+'<div id="stats">' +
     stats() +
     '</div><section id="report" class="paper">' +
     report() +
@@ -4352,8 +4413,6 @@ function admin() {
       "number",
       'min="0" max="9999"',
     ) +
-    field("Kaunter 01, 02 dan seterusnya", "desks") +
-    "<small>A RMMJ · B Bumiputera · C Pindah Milik · D Bayaran. Contoh AB,C,D untuk tiga kaunter.</small>" +
     field("Teks hebahan", "notice") +
     field("Pautan HTTPS poster atau video MP4", "media", "url") +
     '<div class="pair">' +
@@ -4674,7 +4733,7 @@ document.addEventListener("change", (e) => {
     localStorage.setItem(ns + "voice"+$("language").value, e.target.value);
 });
 document.addEventListener("focusin", (e) => {
-  if (e.target.closest("#settings")) dirty = true;
+  if (e.target.closest("#settings,#counters")) dirty = true;
 });
 document.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -4694,13 +4753,15 @@ document.addEventListener("submit", (e) => {
     });
     return;
   }
-  let c = {};
-  for (let el of e.target.querySelectorAll("input,select"))
-    c[el.id] = el.type === "number" ? +el.value : el.value.trim();
-  c.desks = c.desks
-    .toUpperCase()
-    .split(",")
-    .map((x) => x.trim());
+  const c={...v.c}
+  for(let el of $("settings").querySelectorAll("input,select"))
+    c[el.id]=el.type==="number"?+el.value:el.value.trim()
+  c.desks=readDesks()
+  const missing=c.desks.indexOf("")
+  if(missing!==-1)return notify("Pilih urusan bagi Kaunter "+pad(missing+1)+".")
+  for(const k of codes)if(!c.desks.some(d=>d.includes(k)))return notify("Pilih kaunter bagi "+names[k]+".")
+  if(e.target.id==="counters"&&Array.from($("settings").querySelectorAll("input,select")).some(el=>v.c[el.id]!==c[el.id])&&!confirm("Simpan perubahan kaunter dan tetapan operasi bersama?"))return
+  if(e.target.id==="settings"&&String(v.c.desks)!==String(c.desks)&&!confirm("Simpan tetapan operasi bersama perubahan kaunter?"))return
   try {
     run("save", { c: validate(c) });
   } catch (err) {
