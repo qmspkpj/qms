@@ -46,15 +46,15 @@ let token=get("token")||"",pending=get("pending"),receipt=get("receipt"),v=null,
 const logo=document.querySelector("header img").src;
 function msg(t=""){$("alert").textContent=t;$("alert").hidden=!t;}
 function time(t){return new Date(t).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",dateStyle:"medium",timeStyle:"short"});}
-function login(){ $("logout").hidden=true;$("main").innerHTML='<section class="paper login"><h1>Kaunter AM</h1><p>Log masuk untuk membantu pemohon tanpa telefon.</p><form id="login"><label>ID petugas<input name="user" autocomplete="username" required></label><label>Kata laluan<input name="key" type="password" autocomplete="current-password" required></label><button class="primary">Log masuk</button></form></section>'; }
+function login(){ $("logout").hidden=true;$("main").innerHTML='<section class="paper login"><h1>Kaunter AM</h1><p>Log masuk menggunakan ID Kaunter AM yang ditetapkan pentadbir.</p><form id="login"><label>ID Kaunter AM<input name="user" autocomplete="username" required></label><label>Kata laluan<input name="key" type="password" autocomplete="current-password" required></label><button class="primary">Log masuk</button></form></section>'; }
 function currentId(){return pending?.id||receipt?.id||""}
 async function api(op,extra={}){
- const id=currentId(),p={op,token,id,am:true,...(op==="read"&&rev&&identity===id?{since:rev}:{}),...extra};
+ const id=currentId(),p={op,token,id,am:true,portal:"am",...(op==="read"&&rev&&identity===id?{since:rev}:{}),...extra};
  const r=await fetch(window.API,{method:"POST",body:JSON.stringify(p),credentials:"omit",signal:AbortSignal.timeout(30000)});
  if(!r.ok)throw Error("Pelayan tidak tersedia.");const x=await r.json();if(x.error)throw Error(x.error);return x;
 }
 function complete(x){if(!x||!pending)return;receipt={id:pending.id,no:x.no,k:x.no[0],date:pending.date,time:Date.now()};put("receipt",receipt);pending=null;put("pending",null);}
-function accept(r){if(r.session){token=r.session;put("token",token)}if(r.same){v={...v,...r};return false}
+function accept(r){if(r.role!=="am")throw Error("Sesi tamat. Gunakan ID khas Kaunter AM.");if(r.session){token=r.session;put("token",token)}if(r.same){v={...v,...r};return false}
  v=r;rev=r.rev||"";identity=currentId();
  if(pending&&pending.date!==v.date){pending=null;put("pending",null);msg("Sesi harian bertukar. Sila jana nombor baharu.");}
  if(receipt&&receipt.date!==v.date){receipt=null;put("receipt",null);}
