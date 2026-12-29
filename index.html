@@ -997,6 +997,28 @@ body[data-page="index"] .eyebrow{letter-spacing:1px}
 body[data-page="index"] .ticket{padding:24px 14px;margin:0 auto}
 }
 @media(max-height:570px){body[data-page="index"] .service{min-height:120px;padding:8px}body[data-page="index"] .service .icon{width:44px;height:44px;margin-bottom:8px}}
+
+/* Notifikasi giliran pemohon — kemas, jelas dan mesra skrin telefon. */
+body[data-page=index] .ticket.live .number{color:#1c6c57}
+body[data-page=index] .call-counter{margin:14px 0 8px;padding:12px 12px 15px;border-radius:19px;background:linear-gradient(145deg,#123c33,#0d6953);color:#fff;box-shadow:inset 0 1px #b1e5c255,0 4px #0b473b}
+body[data-page=index] .call-counter span{display:block;font-weight:700;font-size:14px;letter-spacing:.1em;color:#c9eedf}
+body[data-page=index] .call-counter strong{display:block;font-size:clamp(50px,14vw,78px);line-height:1.1;color:#fff;letter-spacing:-.04em}
+body[data-page=index] .notice-controls{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+body[data-page=index] .notice-controls button{font-size:14px;min-height:46px;margin:0}
+body[data-page=index] .call-hint{font-size:12px;color:#6a7184;line-height:1.4;margin:0}
+body[data-page=index] #callNotice{position:fixed;inset:0;margin:auto;width:min(92vw,440px);max-height:90dvh;overflow:auto;padding:26px 22px 20px;border:1px solid #c5a666;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#354762,#16243b 55%,#0d1728);color:#fff7e4;text-align:center;box-shadow:0 8px 0 #0b1421,0 24px 60px #0007;z-index:100}
+#callNotice::backdrop{background:#091221c9}
+#callNotice .call-bell{display:grid;place-items:center;margin:0 auto 13px;width:63px;height:63px;border-radius:23px;background:linear-gradient(145deg,#fae4ae,#c69742);color:#172338;box-shadow:0 5px #906923;}
+#callNotice .call-bell svg{width:35px;height:35px}
+#callNotice h2{font-size:clamp(20px,5.2vw,28px);margin:8px 0 4px;color:#ffdc93;line-height:1.22}
+#callNotice .call-service{margin:0;color:#d1dbea;font-size:15px}
+#callNotice .call-no{font-size:clamp(45px,15vw,76px);line-height:1.1;letter-spacing:-.04em;margin:10px 0 16px;font-weight:900;color:#fae3a8;text-shadow:0 3px #a7792f}
+#callNotice .call-desk{border:1px solid #d0aa57;border-radius:19px;background:#24354c;padding:10px 15px;font-size:16px;font-weight:750;letter-spacing:.1em;color:#f5dc9f}
+#callNotice .call-desk strong{display:block;font-size:clamp(56px,18vw,84px);line-height:1.1;letter-spacing:-.03em;color:#fff}
+#callNotice p{color:#d7dfed;font-size:14px;line-height:1.35;margin:15px 0}
+#callNotice button{width:100%;min-height:48px;border:0;margin:0;border-radius:14px;background:linear-gradient(#f2d48f,#c89a4b);color:#18243a;font-weight:800;box-shadow:0 4px #8d642c}
+#callNotice .quiet{font-size:12px;margin-top:14px;color:#d0d9e9}
+
 </style>
   </head>
   <body data-page="index">
@@ -1180,6 +1202,7 @@ function mutate(s, c, p, t, actor) {
     else check(op === "recall", "Arahan tidak sah.");
     if (op !== "recall") x.end = t;
   }
+  if(["next","manual","recall"].includes(op))x.callSeq=seq;
   e.no = x.no;
   e.ticket = x;
   return e;
@@ -1205,6 +1228,7 @@ function view(s, c, p, t, priv) {
         status: x.status,
         d: x.d,
         from: x.from,
+        callSeq:x.callSeq||0,calledAt:x.called||0,
         ahead: queue.filter((y) => y.k === x.k && y.order < x.order).length,
       }
     : null;
@@ -3684,6 +3708,7 @@ function login() {
     (demo ? "Masuk demo" : "Log masuk") +
     "</button></form></section>";
 }
+let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3707,6 +3732,7 @@ async function run(op = "read", extra = {}) {
       id,
       token,
       tv: page === "tv",
+      ...(op==="read"&&v?.rev&&lastViewId===id&&lastViewToken===token?{since:v.rev}:{}),
       request: uid(),
       newId: uid(),
       date: v?.date,
@@ -3721,6 +3747,8 @@ async function run(op = "read", extra = {}) {
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
     if(op==="login"&&!$("proof"))activationUser=activationKey="";
     if (r.error) {
+      fastFailures++;
+      appPollFailures++;
       if (r.error.includes("Sesi tamat")) {
         token = "";
         sessionStorage.removeItem(key);
@@ -3746,7 +3774,16 @@ async function run(op = "read", extra = {}) {
       token = r.session;
       sessionStorage.setItem(key, token);
     }
+    fastFailures=0;
+    if(r.same&&v){
+      v={...v,...r};
+      if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
+      appPollFailures=0;const el=document.querySelector(".ticket small");if(el)el.textContent="Kemas kini terakhir · "+clock(v.time);
+      return;
+    }
+    lastViewId=p.id;lastViewToken=token;
     v = r;
+    appPollFailures=0;
     if (writing) $("alert").hidden = true;
     if (op === "transfer") {
       let to = r.rows.find((x) => x.no === p.current)?.to;
@@ -3763,8 +3800,11 @@ async function run(op = "read", extra = {}) {
       delete $("alert").dataset.offline;
     }
     render();
+    if(page==="index")observeApplicantCall();
 
   } catch (err) {
+    fastFailures++;
+    appPollFailures++;
     $("alert").dataset.offline = "1";
     notify(
       demo
@@ -3849,53 +3889,110 @@ function cards() {
     "</div>"
   );
 }
+// Notifikasi lokal dipicu oleh status tiket sendiri, bukan panggilan TV yang umum.
+let applicantCallKey="",activePopupKey="",noticeSoundEnabled=false,appPollFailures=0,noticeSW=null;
+const noticeStore=ns+"notice15:";
+function memoGet(k){try{return localStorage.getItem(noticeStore+k)||""}catch{return ""}}
+function memoSet(k,v){try{localStorage.setItem(noticeStore+k,v)}catch{}}
+function enableApplicantAudio(){
+ try{
+   ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+   const resume=ctx.resume();
+   noticeSoundEnabled=true;
+   Promise.resolve(resume).catch(()=>{noticeSoundEnabled=false;});
+ }catch(e){noticeSoundEnabled=false}
+}
+function applicantTone(){
+ if(!ctx||ctx.state!=="running")return false;
+ const base=ctx.currentTime+.03;
+ for(const [offset,hz] of [[0,880],[.25,1100],[.51,1320]]){
+   const tone=ctx.createOscillator(),g=ctx.createGain(),at=base+offset;
+   tone.frequency.value=hz;g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(.15,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.35);
+   tone.connect(g).connect(ctx.destination);tone.start(at);tone.stop(at+.36);
+   tone.onended=()=>{tone.disconnect();g.disconnect()};
+ }
+ return true;
+}
+async function registerNoticeWorker(){
+ if(noticeSW)return noticeSW;
+ if(!("serviceWorker" in navigator)||!window.isSecureContext)return null;
+ try{noticeSW=await navigator.serviceWorker.register("./notify-sw.js",{scope:"./"});return noticeSW}catch(e){return null}
+}
+function notifyBrowserSetting(){
+ if(!("Notification" in window)||!window.isSecureContext)return "Notifikasi skrin";
+ return Notification.permission==="granted"?"Notifikasi peranti aktif":Notification.permission==="denied"?"Notifikasi skrin sahaja":"Benarkan notifikasi";
+}
+async function askApplicantNotice(){
+ enableApplicantAudio();
+ // Izin browser mesti diminta langsung daripada aksi pengguna.
+ let permission=null;
+ try{if("Notification" in window&&window.isSecureContext)permission=Notification.requestPermission()}catch(e){}
+ registerNoticeWorker();
+ try{if(permission)await permission}catch(e){}
+ applicantTone();render();
+}
+async function showDeviceNotice(x,key){
+ // Elakkan notifikasi berganda apabila popup sedang kelihatan.
+ if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted")return;
+ const title="Nombor "+x.no+" dipanggil";
+ const options={body:"Sila ke Kaunter "+pad(x.d),tag:"pkpj-"+key,renotify:true,vibrate:[250,100,250],data:{url:new URL("index.html",location.href).href}};
+ const reg=await registerNoticeWorker();
+ try{if(reg?.active)await reg.showNotification(title,options);else if(!("serviceWorker" in navigator))new Notification(title,options);}catch(e){}
+}
+function callDialog(){
+ let el=$("callNotice");
+ if(el)return el;
+ el=document.createElement("dialog");el.id="callNotice";el.setAttribute("aria-labelledby","callHeading");
+ el.addEventListener("cancel",e=>{e.preventDefault();ackApplicantCall()});
+ document.body.appendChild(el);return el;
+}
+function ackApplicantCall(){
+ enableApplicantAudio();
+ if(activePopupKey)memoSet("ack",activePopupKey);
+ const el=$("callNotice");if(el?.open)el.close();
+}
+function observeApplicantCall(){
+ const x=v?.mine;
+ if(!x||x.status!=="called"){
+   const el=$("callNotice");if(el?.open)el.close();
+   activePopupKey="";applicantCallKey="";return;
+ }
+ const key=[v.date,x.no,x.d,x.callSeq||x.calledAt||0].join(":");
+ if(applicantCallKey===key)return;
+ applicantCallKey=key;
+ const el=callDialog();activePopupKey=key;
+ if(memoGet("ack")!==key){
+   el.innerHTML='<div class="call-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div>'+
+    '<h2 id="callHeading">NOMBOR ANDA DIPANGGIL!</h2><p class="call-service">'+esc(names[x.no[0]]||"Urusan")+'</p><div class="call-no">'+esc(x.no)+'</div>'+
+    '<div class="call-desk">SILA KE KAUNTER<strong>'+esc(pad(x.d))+'</strong></div><p>Sila hadir ke kaunter yang dinyatakan.</p><button type="button" id="callAck">BAIK, SAYA FAHAM</button>'+
+    '<div class="quiet">Pastikan halaman ini kekal terbuka.</div>';
+   el.querySelector("#callAck").addEventListener("click",ackApplicantCall);
+   if(!el.open){if(el.showModal)el.showModal();else el.setAttribute("open","");}
+ }
+ if(memoGet("signal")!==key){
+   memoSet("signal",key);
+   try{navigator.vibrate?.([250,100,250,100,400])}catch(e){}
+   applicantTone();
+   showDeviceNotice(x,key).catch(()=>{});
+ }
+}
 function applicant() {
-  let x = v.mine;
-  if (x) {
-    let active = x.status === "called";
-    let mark = x.no + x.status + (x.ahead <= 3);
-    if (
-      last &&
-      last !== mark &&
-      (active || (x.status === "wait" && x.ahead <= 3))
-    ) {
-      navigator.vibrate?.([300, 120, 300]);
-      chime();
-    }
-    last = mark;
-    return (
-      '<section class="ticket paper narrow ' +
-      (active ? "live" : "") +
-      '"><div class="eyebrow">' +
-      names[x.no[0]] +
-      "</div>" +
-      (x.from ? "<p>Dipindahkan daripada " + x.from + "</p>" : "") +
-      '<div class="number">' +
-      x.no +
-      "</div><h2>" +
-      statusLabel[x.status] +
-      (active ? " " + pad(x.d) : "") +
-      "</h2>" +
-      (x.status === "wait"
-        ? '<div class="metrics"><div><strong>'+x.ahead+'</strong>Giliran di hadapan</div><div><strong>'+v.latest[x.no[0]]+'</strong>Panggilan terkini</div></div><p>'+
-          (x.ahead===0?"Anda seterusnya. Sila bersedia.":x.ahead<=3?"Giliran anda semakin hampir.":"Pastikan halaman ini kekal terbuka.")+'</p>'
-        : active?'<p>Sila tunjukkan nombor ini kepada petugas.</p>':"") +
-      "<hr><small>Kemas kini terakhir · " +clock(v.time)+"</small>" +
-      (["absent", "done"].includes(x.status)
-          ? btn("Urusan baharu", "reset")
-          : btn("Semak semula", "refresh")) +
-      "</section>"
-    );
+  const x=v.mine;
+  if(x){
+    const active=x.status==="called", waiting=x.status==="wait", finished=["absent","done"].includes(x.status);
+    return '<section class="ticket paper narrow '+(active?"live":"")+'"><div class="eyebrow">'+esc(names[x.no[0]])+'</div>'+
+      (x.from?'<p>Dipindahkan daripada '+esc(x.from)+'</p>':'')+
+      '<div class="number">'+esc(x.no)+'</div>'+
+      (active?'<div class="call-counter"><span>SILA KE KAUNTER</span><strong>'+esc(pad(x.d))+'</strong></div><p>Nombor anda telah dipanggil.</p>':'<h2>'+esc(statusLabel[x.status]||x.status)+'</h2>')+
+      (waiting?'<div class="metrics"><div><strong>'+esc(x.ahead)+'</strong>Giliran di hadapan</div><div><strong>'+esc(v.latest[x.no[0]])+'</strong>Panggilan terkini</div></div><p>'+
+        (x.ahead===0?"Anda seterusnya. Sila bersedia.":x.ahead<=3?"Giliran anda semakin hampir.":"Pastikan halaman ini kekal terbuka.")+'</p>':'')+
+      '<hr><small>Kemas kini terakhir · '+clock(v.time)+'</small>'+
+      (finished?btn("Urusan baharu","reset"):'<div class="notice-controls">'+btn((ctx?.state==="running"?"Uji bunyi · ":"Aktifkan bunyi · ")+notifyBrowserSetting(),"appNotice")+btn("Semak semula","refresh")+'<p class="call-hint">Panggilan dikesan semasa laman masih boleh berjalan. Bunyi bergantung pada tetapan telefon.</p></div>')+'</section>';
   }
-  return (
-    '<section class="intro">' +
-    (v.open ? "" : '<div class="eyebrow">Pengambilan ditutup</div>') +
-    "<h1>Pilih urusan anda</h1><p>Perbadanan Kemajuan Perumahan Negeri Johor</p></section>" +
-    (v.open
-      ? cards()
-      : '<section class="paper">Sila rujuk petugas untuk bantuan.</section>') +
-    (v.c.notice?'<p class="center">'+esc(v.c.notice)+'</p>':"")
-  );
+  return '<section class="intro">'+(v.open?'':'<div class="eyebrow">Pengambilan ditutup</div>')+
+    '<h1>Pilih urusan anda</h1><p>Perbadanan Kemajuan Perumahan Negeri Johor</p></section>'+
+    (v.open?cards():'<section class="paper">Sila rujuk petugas untuk bantuan.</section>')+
+    (v.c.notice?'<p class="center">'+esc(v.c.notice)+'</p>':'');
 }
 function staff() {
   if (!v.c.desks[d - 1]) d = 1;
@@ -4403,12 +4500,13 @@ function download() {
 document.addEventListener("click", (ev) => {
   let a = ev.target.closest("[data-act]")?.dataset.act;
   if (!a) return;
+  if(a==="appNotice"){askApplicantNotice();return;}
   if(a==="accounts"){manage();return}
   if(a==="cancelActivation"){login();return}
   if (a.startsWith("pick")) {
     let k = a.slice(-1);
     if(page==="index"){
-      unlock()
+      enableApplicantAudio()
       const box=document.createElement("dialog")
       box.id="take"
       box.innerHTML=icon(k)+"<h2>"+names[k]+"</h2><p>Ambil nombor giliran untuk urusan ini?</p><button class='primary' id='takeYes'>Ambil nombor</button><button id='cancelTake'>Kembali</button>"
@@ -4416,6 +4514,7 @@ document.addEventListener("click", (ev) => {
       box.addEventListener("close",()=>box.remove())
       $("cancelTake").onclick=()=>box.close()
       $("takeYes").onclick=()=>{
+        enableApplicantAudio();
         box.close()
         id=localStorage.getItem(ns+"id")||id
         localStorage.setItem(ns+"id",id)
@@ -4519,28 +4618,25 @@ document.addEventListener("submit", (e) => {
     notify(err.message);
   }
 });
-run();
-setInterval(
-  () => {
-    if (
-      !busy &&
-      (!secure || token) &&
-      (page === "tv" || page === "staff" || !document.hidden)
-    )
-      run();
-  },
-  demo
-    ? 1200
-    : { tv: 2400, staff: 4500, kiosk: 15000, index: 10000, admin: 12000 }[page],
-);
-window.addEventListener("storage",event=>{
- if(page==="index"&&event.key===ns+"id"&&event.newValue){
-   id=event.newValue;last="";run()
- }
-})
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !busy) run();
+// Fast Engine HP: satu poll bersiri; percepat hanya apabila giliran hampir.
+let appPollTimer,appPolling=false;
+function appInterval(){
+ const x=v?.mine;
+ const base=demo?1200:document.hidden?(x?.status==="wait"?(x.ahead<=3?15000:30000):x?.status==="called"?15000:60000):
+  x?.status==="wait"?(x.ahead<=3?4500:x.ahead<=10?10000:20000):x?.status==="called"?7000:x?45000:30000;
+ return Math.min(60000,base*Math.pow(2,Math.min(appPollFailures,2)))+Math.floor(Math.random()*Math.min(1500,base*.18));
+}
+async function pollApplicant(){
+ if(appPolling)return;
+ appPolling=true;clearTimeout(appPollTimer);
+ try{if(!busy)await run()}finally{appPolling=false;appPollTimer=setTimeout(pollApplicant,appInterval())}
+}
+pollApplicant();
+window.addEventListener("storage",e=>{
+ if(e.key===ns+"id"&&e.newValue&&e.newValue!==id){id=e.newValue;last="";applicantCallKey="";pollApplicant();}
 });
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollApplicant()});
+registerNoticeWorker();
 
 </script>
   </body>
