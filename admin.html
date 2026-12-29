@@ -3897,6 +3897,7 @@ function login() {
     (demo ? "Masuk demo" : "Log masuk") +
     "</button></form></section>";
 }
+let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3920,6 +3921,7 @@ async function run(op = "read", extra = {}) {
       id,
       token,
       tv: page === "tv",
+      ...(op==="read"&&v?.rev&&lastViewId===id&&lastViewToken===token?{since:v.rev}:{}),
       request: uid(),
       newId: uid(),
       date: v?.date,
@@ -3932,6 +3934,7 @@ async function run(op = "read", extra = {}) {
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
     if (r.activation) {notify("Sila kemas kini Web App kepada versi V5.");return}
     if (r.error) {
+      fastFailures++;
       if (r.error.includes("Sesi tamat")) {
         token = "";
         sessionStorage.removeItem(key);
@@ -3957,6 +3960,14 @@ async function run(op = "read", extra = {}) {
       token = r.session;
       sessionStorage.setItem(key, token);
     }
+    fastFailures=0;
+    if(r.same&&v){
+      v={...v,...r};
+      if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
+      if(fastRenderPending&&document.activeElement?.id!=="desk"){fastRenderPending=false;render();}const el=$("tools")?.querySelector("small");if(el)el.textContent=clock(v.time);
+      return;
+    }
+    lastViewId=p.id;lastViewToken=token;
     v = r;
     if (writing) $("alert").hidden = true;
     if (op === "transfer") {
@@ -3979,6 +3990,7 @@ async function run(op = "read", extra = {}) {
       kioskTimer = setTimeout(reset, 20000);
     }
   } catch (err) {
+    fastFailures++;
     $("alert").dataset.offline = "1";
     notify(
       demo
@@ -4256,7 +4268,7 @@ function report() {
 }
 const routes=[
  ["index","Pemohon"],["staff","Portal petugas"],["tv","Paparan giliran & suara"],
- ["kiosk","Paparan telefon"],["qr","Kod QR"],["admin","Pentadbiran"]
+ ["kiosk","Paparan telefon"],["qr","Kod QR"],["am","Kaunter AM"],["admin","Pentadbiran"]
 ];
 function linkPanel(){
  return '<section id="links" class="paper"><div class="linkhead"><h2>Pautan Sistem</h2>'+btn("Urus ID & kata laluan","accounts","primary")+'</div><div class="routes">'+routes.map(([name,title])=>{
@@ -4768,23 +4780,20 @@ document.addEventListener("submit", (e) => {
     notify(err.message);
   }
 });
-run();
-setInterval(
-  () => {
-    if (
-      !busy &&
-      (!secure || token) &&
-      (page === "tv" || page === "staff" || !document.hidden)
-    )
-      run();
-  },
-  demo
-    ? 1200
-    : { tv: 2400, staff: 4500, kiosk: 15000, index: 16000, admin: 12000 }[page],
-);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !busy) run();
-});
+// Poll bersiri, sebar masa permintaan, kurangkan apabila tab tersembunyi.
+let fastTimer,fastPolling=false;
+async function pollFast(){
+ if(fastPolling)return;
+ fastPolling=true;clearTimeout(fastTimer);
+ try{if(!busy&&(!secure||token||!$("login")))await run();}
+ finally{
+  fastPolling=false;
+  const base=demo?1200:document.hidden?60000:15000;
+  fastTimer=setTimeout(pollFast,Math.min(60000,base*2**Math.min(fastFailures,2))+Math.random()*Math.min(1800,base*.2));
+ }
+}
+pollFast();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollFast()});
 
 </script>
   </body>
