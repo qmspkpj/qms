@@ -977,7 +977,21 @@ footer span{animation-duration:19s;animation-delay:-6s}
 .staff-wait-alert b{margin-left:auto;font-size:1.7rem;line-height:1;color:#9b4d00}
 @keyframes qmsWaitPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 #e79620aa}50%{opacity:.4;box-shadow:0 0 0 7px #e7962022}}
 @media(prefers-reduced-motion:reduce){.staff-wait-alert i{animation:none}}
-</style><style>.desk-link-label{font-size:.72rem;color:#536174;grid-column:2;line-height:1.25;display:block}#deskPicker{max-width:min(92vw,400px);padding:24px}#deskPicker button{display:block;width:100%;margin:10px 0}.service small{display:block}</style></head>
+</style><style>.desk-link-label{font-size:.72rem;color:#536174;grid-column:2;line-height:1.25;display:block}#deskPicker{max-width:min(92vw,400px);padding:24px}#deskPicker button{display:block;width:100%;margin:10px 0}.service small{display:block}</style><style>
+.counter-title{--shade:#2d378f;--light:#666ceb;--shadow:#232768;display:flex;align-items:center;gap:20px;padding:15px 20px;border:1px solid #ffffff80;border-radius:19px;min-height:100px;overflow:hidden;background:linear-gradient(125deg,var(--shade),var(--light));color:#fff;box-shadow:inset 0 1px 1px #ffffff70,0 5px 0 var(--shadow),0 12px 24px #17245830;margin:0 0 20px}
+.counter-title.B{--shade:#542891;--light:#9966d9;--shadow:#3e1c6b}.counter-title.C{--shade:#97541c;--light:#db9a4a;--shadow:#74380f}.counter-title.D{--shade:#075b59;--light:#188f86;--shadow:#03443f}
+.counter-number{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:82px;padding:7px 12px 5px;border-radius:13px;background:#ffffff1e;border:1px solid #ffffff5e;box-shadow:inset 0 1px #ffffff30}
+.counter-number small{font-weight:850;letter-spacing:.12em;font-size:10px;color:white}.counter-number strong{font-size:43px;font-weight:900;line-height:1;letter-spacing:-2px;text-shadow:0 2px var(--shadow)}.counter-name{display:flex;align-items:center;flex:1;min-width:0;padding-left:4px}.counter-name h2{margin:0;color:white;font-weight:850;font-size:clamp(20px,2.4vw,32px);line-height:1.17;letter-spacing:-.4px;overflow-wrap:anywhere}
+body[data-page=staff] .work .cards{gap:13px;margin-bottom:8px}
+body[data-page=staff] .work .service{grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;row-gap:4px;padding:14px 13px;min-height:118px;align-content:center}
+body[data-page=staff] .work .service .icon{grid-column:1;grid-row:1/4;width:52px;height:52px;border-radius:16px;margin:0;align-self:center}
+body[data-page=staff] .work .service strong{grid-column:2;grid-row:1;font-size:clamp(14px,1.6vw,20px);padding-right:7px;align-self:end;overflow-wrap:anywhere}
+body[data-page=staff] .work .service span{grid-column:2;grid-row:2;font-size:12px}
+body[data-page=staff] .work .service small{grid-column:2;grid-row:3;font-size:11px;line-height:1.3;color:#586781}
+body[data-page=staff] .work .service:after{right:10px;top:16px;width:6px;height:6px}
+body[data-page=staff] .work .linked-counter{border:1px solid var(--tone);box-shadow:inset 0 2px #fff,0 4px var(--tone),0 10px 18px #293d762e}
+@media(max-width:550px){.counter-title{gap:13px;padding:12px 15px;min-height:85px}.counter-number{min-width:68px}.counter-number strong{font-size:36px}body[data-page=staff] .work .service{grid-template-columns:38px minmax(0,1fr);padding:11px 7px;gap:3px 7px;min-height:105px}body[data-page=staff] .work .service .icon{width:38px;height:38px;border-radius:12px}body[data-page=staff] .work .service strong{font-size:13px}body[data-page=staff] .work .service span,body[data-page=staff] .work .service small{font-size:10px}body[data-page=staff] .work .service:after{right:7px;top:11px}}
+</style></head>
   <body data-page="staff">
     <header>
       <div class="brand">
@@ -3753,7 +3767,7 @@ async function run(op = "read", extra = {}) {
       delete $("alert").dataset.offline;
     }
     render();
-    fastRenderPending=document.activeElement?.id==="desk";
+    fastRenderPending=false;
     if (op === "issue" && page === "kiosk") {
       clearTimeout(kioskTimer);
       kioskTimer = setTimeout(reset, 20000);
@@ -3907,7 +3921,7 @@ function applicant() {
 }
 function desksFor(k){return v.c.desks.map((ks,i)=>ks.includes(k)?i+1:0).filter(Boolean);}
 function counterCards(){
- return '<div class="cards">'+codes.map(k=>btn(icon(k)+'<strong>'+names[k]+'</strong><span>'+v.counts[k]+' menunggu</span><small class="desk-link-label">Kaunter '+desksFor(k).map(pad).join(', ')+'</small>', 'go'+k,'service')).join('')+'</div>';
+ return '<div class="cards">'+codes.map(k=>'<button class="service '+(desksFor(k).includes(d)?'linked-counter':'')+'" data-act="go'+k+'">'+icon(k)+'<strong>'+names[k]+'</strong><span>'+v.counts[k]+' menunggu</span><small class="desk-link-label">Kaunter '+desksFor(k).map(pad).join(', ')+'</small></button>').join('')+'</div>';
 }
 function selectDesk(n){
  if(!v?.c?.desks[n-1])return;
@@ -3927,18 +3941,7 @@ function staff() {
     w = waiting({ tickets: v.rows }, v.c.desks[d - 1]),
     paused = v.paused[d];
   return (
-    '<section class="work"><div class="paper"><select id="desk">' +
-    opts(
-      v.c.desks.map((x, i) => [
-        i + 1,
-        "Kaunter " +
-          pad(i + 1) +
-          " · " +
-          [...x].map((k) => names[k]).join(" / "),
-      ]),
-      d,
-    ) +
-    '</select>'+ (w.length?'<div class="staff-wait-alert" role="status"><i aria-hidden="true"></i><div><strong>PEMOHON SEDANG MENUNGGU</strong><small>Kaunter '+pad(d)+(paused?' · Kaunter rehat':' · Sila peka pada giliran')+'</small></div><b>'+w.length+'</b></div>':'')+
+    '<section class="work"><div class="paper"><div class="counter-title '+esc(v.c.desks[d-1][0])+'" id="counterHeading"><div class="counter-number"><small>KAUNTER</small><strong>'+pad(d)+'</strong></div><div class="counter-name"><h2>'+esc([...v.c.desks[d-1]].map(k=>names[k]).join(' / '))+'</h2></div></div>'+ (w.length?'<div class="staff-wait-alert" role="status"><i aria-hidden="true"></i><div><strong>PEMOHON SEDANG MENUNGGU</strong><small>Kaunter '+pad(d)+(paused?' · Kaunter rehat':' · Sila peka pada giliran')+'</small></div><b>'+w.length+'</b></div>':'')+
     '<div class="center number">' +
     (a ? a.no : paused ? "Rehat" : "—") +
     '</div><h3 class="center">' +
@@ -4382,12 +4385,6 @@ function render() {
     $("report").innerHTML = report();
     return;
   }
-  if (
-    page === "staff" &&
-    document.activeElement?.id === "desk" &&
-    !document.body.classList.contains("busy")
-  )
-    return;
   $("main").innerHTML =
     page === "admin" ? admin() : page === "staff" ? staff() : applicant();
 }
@@ -4470,12 +4467,6 @@ document.addEventListener("click", (ev) => {
   } else if (a !== "absent" || confirm("Tandakan tidak hadir?")) run(a);
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "desk") {
-    d = +e.target.value;
-    e.target.blur();
-    sessionStorage.setItem(key + "desk", d);
-    render();
-  }
   if(e.target.id==="language"){localStorage.setItem(ns+"language",e.target.value);voices()}
   if (e.target.id === "voice")
     localStorage.setItem(ns + "voice"+$("language").value, e.target.value);
