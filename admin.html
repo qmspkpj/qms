@@ -3869,9 +3869,7 @@ async function api(p) {
   if (!a.ok) throw Error("Pelayan tidak tersedia.");
   return a.json();
 }
-let activationUser="",activationKey="";
 function login() {
- activationUser=activationKey="";
   closeAccounts();dirty=false;
   $("tools").innerHTML = "";
   $("main").innerHTML =
@@ -3917,10 +3915,8 @@ async function run(op = "read", extra = {}) {
       ...extra,
     };
     let r = await api(p);
-    if(r.activation){activateForm();return}
-    if(r.activated){login();notify("Akaun PKPJ diaktifkan. Log masuk dengan kata laluan baharu.");return}
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
-    if(op==="login"&&!$("proof"))activationUser=activationKey="";
+    if (r.activation) {notify("Sila kemas kini Web App kepada versi V5.");return}
     if (r.error) {
       if (r.error.includes("Sesi tamat")) {
         token = "";
@@ -4254,9 +4250,6 @@ function linkPanel(){
  return '<article><strong>'+title+'</strong><small>'+esc(url)+'</small><div><a target="_blank" rel="noopener" href="'+esc(url)+'">Buka ↗</a><button data-copy="'+esc(url)+'">Salin pautan</button></div></article>'
  }).join("")+'</div></section>'
 }
-function activateForm(){
- $("main").innerHTML='<section class="paper narrow"><h1>Aktifkan akaun PKPJ</h1><p>Gunakan kunci asal pada baris pentadbir di tab STAFF, lajur B. Pengesahan ini hanya untuk kali pertama.</p><form id="login"><label>Kunci pengaktifan<input id="proof" type="password" autocomplete="off" required></label><label>Kata laluan baharu<input type="password" minlength="12" id="firstpass" placeholder="Minimum 12 aksara" autocomplete="new-password" required></label><label>Sahkan kata laluan<input type="password" id="confirmFirst" autocomplete="new-password" required></label><button class="primary">Aktifkan akaun</button></form><button data-act="cancelActivation">Kembali</button></section>'
-}
 let accountState;
 function closeAccounts(){
  $("accountsBox")?.remove();accountState=null
@@ -4286,7 +4279,7 @@ async function manage(op="accounts",extra={}){
   <details><summary>Akaun pentadbir · ${esc(r.adminId)}</summary>
   <form id="editOwn"><label>ID pentadbir<input id="ownId" value="${esc(r.adminId)}" maxlength="30" required></label>
   <label>Kata laluan semasa<input id="ownCurrent" type="password" autocomplete="current-password" required></label>
-  <label>Kata laluan baharu<input id="ownPass" type="password" minlength="12" autocomplete="new-password" placeholder="Kosongkan untuk kekalkan"></label>
+  <label>Kata laluan baharu<input id="ownPass" type="password" minlength="12" autocomplete="new-password" placeholder="Minimum 12 aksara jika ditukar"></label>
   <label>Sahkan kata laluan baharu<input id="ownConfirm" type="password" autocomplete="new-password"></label>
   <button class="primary">Simpan & log masuk semula</button></form></details>
   <h3 id="editTitle">Tambah petugas</h3>
@@ -4621,7 +4614,6 @@ document.addEventListener("click", (ev) => {
   let a = ev.target.closest("[data-act]")?.dataset.act;
   if (!a) return;
   if(a==="accounts"){manage();return}
-  if(a==="cancelActivation"){login();return}
   if (a.startsWith("pick")) {
     let k = a.slice(-1);
     if (confirm("Ambil nombor untuk " + names[k] + "?")) {
@@ -4696,11 +4688,6 @@ document.addEventListener("submit", (e) => {
    manage("ownAccount",{adminId:$("ownId").value.trim(),currentPassword:$("ownCurrent").value,password:$("ownPass").value});return
   }
   if (e.target.id === "login") {
-    if($("proof")){
-      if($("firstpass").value!==$("confirmFirst").value){notify("Kata laluan tidak sepadan.");return}
-      run("login",{portal:page,activate:true,user:activationUser,key:activationKey,proof:$("proof").value.trim(),newPassword:$("firstpass").value});return
-    }
-    activationUser=$("user")?.value.trim();activationKey=$("pwd")?.value
     run("login", {portal:page,
       user: $("user")?.value.trim(),
       key: $("pwd")?.value.trim(),
