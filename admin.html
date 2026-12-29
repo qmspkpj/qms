@@ -4308,11 +4308,11 @@ async function manage(op="accounts",extra={}){
   <label>Kata laluan baharu<input id="ownPass" type="password" minlength="12" autocomplete="new-password" placeholder="Minimum 12 aksara jika ditukar"></label>
   <label>Sahkan kata laluan baharu<input id="ownConfirm" type="password" autocomplete="new-password"></label>
   <button class="primary">Simpan & log masuk semula</button></form></details>
-  <h3 id="editTitle">Tambah petugas</h3>
-  <form id="editStaff"><div class="pair"><label>ID petugas<input id="staffId" required maxlength="30" autocomplete="off"></label>
+  <h3 id="editTitle">Tambah akaun</h3>
+  <form id="editStaff"><label>Jenis akaun<select id="staffRole" required><option value="staff">Portal petugas</option><option value="am">Kaunter AM</option></select></label><div class="pair"><label>ID pengguna<input id="staffId" required maxlength="30" autocomplete="off"></label>
   <label>Kata laluan<input id="staffPass" required minlength="1" type="password" autocomplete="new-password" placeholder="Minimum 1 aksara"></label></div>
-  <div class="actions"><button class="primary">Simpan petugas</button><button type="button" id="newStaff">Kosongkan</button></div></form>
-  <h3>Senarai petugas</h3>${r.accounts.map((a,i)=>`<div class="acctRow"><div><b>${esc(a.id)}</b><small>${a.enabled?"Aktif":"Tidak aktif"}</small></div><button data-edit="${i}">Ubah</button><button data-toggle="${i}">${a.enabled?"Nyahaktif":"Aktifkan"}</button></div>`).join("")}`
+  <div class="actions"><button class="primary">Simpan akaun</button><button type="button" id="newStaff">Kosongkan</button></div></form>
+  <h3>Senarai akaun petugas &amp; Kaunter AM</h3>${r.accounts.map((a,i)=>`<div class="acctRow"><div><b>${esc(a.id)}</b><small>${a.role==="am"?"Kaunter AM":"Portal petugas"} · ${a.enabled?"Aktif":"Tidak aktif"}</small></div><button data-edit="${i}">Ubah</button><button data-toggle="${i}">${a.enabled?"Nyahaktif":"Aktifkan"}</button></div>`).join("")}`
   box.scrollTop=0
  }catch(err){if($("acctMsg")){$("acctMsg").textContent=err.message;box.scrollTop=0}}
  finally{delete box.dataset.busy}
@@ -4328,7 +4328,7 @@ document.addEventListener("click",async ev=>{
  if(b.id==="newStaff"||b.dataset.edit!==undefined){
   const a=accountState.accounts[b.dataset.edit]
   $("editStaff").dataset.original=a?.id||""
-  $("editTitle").textContent=a?"Ubah petugas · "+a.id:"Tambah petugas"
+  $("editTitle").textContent=a?"Ubah akaun · "+a.id:"Tambah akaun";$("staffRole").value=a?.role==="am"?"am":"staff"
   $("staffId").value=a?.id||"";$("staffPass").value="";$("staffPass").required=!a
   $("staffPass").placeholder=a?"Kosongkan untuk kekalkan":"Minimum 1 aksara"
   $("staffId").focus()
@@ -4752,7 +4752,7 @@ document.addEventListener("submit", (e) => {
   if(e.target.closest("dialog[data-busy]"))return;
   if(e.target.id==="editStaff"){
    const original=e.target.dataset.original||"";
-   manage("accountEdit",{original,action:original?"edit":"add",staffId:$("staffId").value.trim(),password:$("staffPass").value});return
+   manage("accountEdit",{original,action:original?"edit":"add",staffId:$("staffId").value.trim(),password:$("staffPass").value,accountRole:$("staffRole").value});return
   }
   if(e.target.id==="editOwn"){
    if($("ownPass").value!==$("ownConfirm").value){$("acctMsg").textContent="Kata laluan tidak sepadan.";return}
