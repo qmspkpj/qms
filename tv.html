@@ -1041,7 +1041,36 @@ html.tv-fullscreen body[data-page=tv] #history .line{padding:min(1vh,9px) 8px}
 @media(max-width:760px){body[data-page=tv] .screen{grid-template-columns:1fr}html.tv-fullscreen body[data-page=tv] .screen{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body[data-page=tv] #focus .number{font-size:min(25vw,19vh)}body[data-page=tv] #focus .number.long{font-size:min(20vw,17vh)}body[data-page=tv] #totals{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-page=tv] .gold-count{padding:7px 10px}body[data-page=tv] #history .line b{font-size:clamp(12px,3vw,21px)}body[data-page=tv] #history .line b:last-child{font-size:clamp(11px,2.7vw,19px)}}
 
 </style>
-  </head>
+  <style>
+body[data-page=tv] #history.has-youtube .youtube-media{display:block;flex:0 0 auto;width:100%;height:clamp(200px,23vh,300px);min-width:200px;border:0;border-radius:10px;background:#000;aspect-ratio:16/9}
+body[data-page=tv] #history.has-youtube #recent{min-height:0;overflow:hidden}
+body[data-page=tv] #history .media-error{background:#25374d;color:#ffe0a0;font-size:13px;padding:10px;border-radius:9px}
+@media(max-height:820px){body[data-page=tv] #history.has-youtube #recent .line:nth-of-type(n+4){display:none}}
+@media(max-width:760px) and (max-height:850px){body[data-page=tv] #history.has-youtube{overflow:auto}body[data-page=tv] #history.has-youtube #recent{flex:0 0 auto}}
+</style><style>
+/* V22 — Nama urusan lebih jelas, untuk jarak pandangan TV. */
+body[data-page=tv] #history .line span,
+html.tv-fullscreen body[data-page=tv] #history .line span {
+  font-size:clamp(14px,min(1.8vw,3.8vh),32px);
+  font-weight:850;
+  color:#fff6e5;
+  letter-spacing:.012em;
+  line-height:1.15;
+  text-transform:uppercase;
+  text-shadow:0 2px 3px #07101c80;
+  overflow-wrap:normal;
+}
+body[data-page=tv] #history .line {grid-template-columns:minmax(0,.9fr) minmax(0,1.62fr) minmax(0,1.22fr)}
+body[data-page=tv] .gold-count span{font-weight:850;color:#fff6e5;font-size:clamp(11px,1.2vw,20px)}
+@media(max-width:760px){
+ body[data-page=tv] #history .line span,html.tv-fullscreen body[data-page=tv] #history .line span {
+   font-size:clamp(12px,3.1vw,20px);
+ }
+}
+@media(max-height:670px) and (min-width:761px){
+ body[data-page=tv] #history.has-media .line span,html.tv-fullscreen body[data-page=tv] #history.has-media .line span{font-size:clamp(12px,2.6vh,21px)}
+}
+</style></head>
   <body data-page="tv">
     <header>
       <div class="brand">
@@ -4240,11 +4269,43 @@ let ctx,
   cursor = 0,
   tvDay = "",
   mediaKey;
-function unlock() {
+// V22 — Hidupkan audio sebaik halaman bermula. Browser mungkin memerlukan
+// interaksi pertama: sebarang klik/tekanan kekunci pada TV membuka audio
+// tanpa butang tambahan atau panggilan ujian. Jangan anggap resume berjaya
+// sehingga keadaan sebenar AudioContext ialah running.
+let tvResumePending=false;
+function syncTvAudio(){
+  enabled=Boolean(ctx&&ctx.state==="running");
+  if(enabled&&queue.length&&!playing)play();
+}
+function unlock(fromGesture=false) {
   try {
-    ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
-    ctx.resume();
-  } catch {}
+    if(!ctx||ctx.state==="closed"){
+      const AudioCtor=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtor)return;
+      ctx=new AudioCtor();
+      ctx.addEventListener("statechange",syncTvAudio);
+      tvResumePending=false;
+      decodedBank=null;
+    }
+    syncTvAudio();
+    if(page==="tv"&&!decodedBank)loadBank().catch(err=>console.warn("QMS: audio tidak dapat dipramuat",err));
+    if(ctx.state!=="running"&&(!tvResumePending||fromGesture)){
+      tvResumePending=true;
+      ctx.resume().then(syncTvAudio).catch(err=>console.warn("QMS: audio belum dibenarkan",err))
+        .finally(()=>{tvResumePending=false;});
+    }
+  } catch(err){console.warn("QMS: audio tidak tersedia",err);}
+}
+function initTvAudio(){
+  if(page!=="tv")return;
+  const activate=(e)=>{if(e.isTrusted)unlock(true);};
+  // Klik atau kekunci biasa termasuk butang skrin penuh: tiada bunyi ujian.
+  document.addEventListener("click",activate,true);
+  document.addEventListener("keydown",activate,true);
+  window.addEventListener("pageshow",()=>unlock());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)unlock();});
+  unlock();
 }
 // Bunyi mula adalah sebahagian daripada giliran audio yang sama.
 async function chime(){
@@ -4291,7 +4352,7 @@ const PKPJ_AUDIO = {"A":"SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAA
 let decodedBank=null;
 async function loadBank(){
  if(!ctx)throw Error("Audio belum diaktifkan.");
- if(ctx.state!=="running")await ctx.resume();
+ // Prapenyahkodan tidak perlu menunggu kebenaran autoplay.
  if(!decodedBank)decodedBank=Promise.all(Object.entries(PKPJ_AUDIO).map(async ([key,b64])=>{
    const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
    return [key,await ctx.decodeAudioData(bytes.buffer)];
@@ -4374,10 +4435,10 @@ function speakDevice(x, preferred) {
 // FIFO tunggal. Hanya fungsi ini boleh memulakan bunyi panggilan.
 // Panggilan semula mempunyai seq baharu dan ialah acara baharu.
 async function play(){
- if(playing||!enabled)return;
+ if(playing||!enabled||ctx?.state!=="running")return;
  playing=true;
  try{
-   while(queue.length){
+   while(queue.length&&enabled&&ctx?.state==="running"){
      const x=queue.shift();
      try{
        highlight(x);
@@ -4412,7 +4473,8 @@ function collectTvCalls(date,calls){
  for(const call of ordered){
    if(call.seq<=cursor)continue;
    cursor=call.seq;
-   if(enabled)queue.push({...call,callDate:date});
+   // Kekalkan panggilan baharu semasa autoplay masih menunggu kebenaran.
+   queue.push({...call,callDate:date});
  }
  if(enabled&&queue.length)play();
  return ordered;
@@ -4450,7 +4512,7 @@ async function toggleTvFullscreen(){
  try{
    if(document.fullscreenElement)await document.exitFullscreen();
    else {
-     if(!enabled){unlock();enabled=true;if($("language")?.value==="ms-MY")loadBank().catch(()=>{});}
+     unlock(true);
      await document.documentElement.requestFullscreen();
    }
  }catch(e){notify("Skrin penuh tidak tersedia. Gunakan F11.",true)}
@@ -4461,11 +4523,40 @@ window.addEventListener("resize",syncTvFullscreen);
 syncTvFullscreen();
 
 let goldHistoryKey="",goldCountsKey="",goldClockKey="";
+// Sokongan YouTube menggunakan player rasmi; hanya ID video yang sah digunakan.
+function youtubeVideoId(raw){
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=="https:"||u.username||u.password)return "";
+    const host=u.hostname.toLowerCase(),parts=u.pathname.split("/").filter(Boolean);
+    let id="";
+    if(host==="youtu.be"||host==="www.youtu.be")id=parts[0]||"";
+    else if(["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)){
+      if(parts[0]==="watch")id=u.searchParams.get("v")||"";
+      else if(["embed","shorts","live","v"].includes(parts[0]))id=parts[1]||"";
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id)?id:"";
+  }catch{return ""}
+}
+function hebahanMarkup(raw){
+  if(!raw)return {kind:"",html:""};
+  const id=youtubeVideoId(raw);
+  if(id){
+    const url="https://www.youtube.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&playsinline=1&controls=1&rel=0";
+    return {kind:"youtube",html:'<iframe class="youtube-media" title="Video hebahan PKPJ" src="'+esc(url)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>'};
+  }
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=="https:")return {kind:"",html:""};
+    if(["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com","youtu.be","www.youtu.be","youtube-nocookie.com","www.youtube-nocookie.com"].includes(u.hostname.toLowerCase()))return {kind:"error",html:'<div class="media-error">Pautan YouTube tidak sah. Gunakan pautan video individu.</div>'};
+    if(/\.mp4$/i.test(u.pathname))return {kind:"mp4",html:'<video muted autoplay loop playsinline src="'+esc(raw)+'"></video>'};
+    return {kind:"image",html:'<img alt="Hebahan" src="'+esc(raw)+'">'};
+  }catch{return {kind:"",html:""}}
+}
 function tv() {
   if (!$("focus")) {
     $("tools").innerHTML =
       '<select id="language" aria-label="Bahasa panggilan">'+opts([["ms-MY","Bahasa Malaysia"],["en-GB","English"]],localStorage.getItem(ns+"language12")||"ms-MY")+'</select><select aria-label="Suara panggilan" id="voice"></select>' +
-      btn("Aktifkan & uji audio", "sound") +
       btn("Skrin penuh", "full") +
       '<b id="time"></b>';
     voices();
@@ -4501,16 +4592,10 @@ function tv() {
   if (mediaKey !== v.c.media || !$("recent")) {
     mediaKey = v.c.media;
     goldHistoryKey="";
+    const media=hebahanMarkup(mediaKey);
     $("history").classList.toggle("has-media",Boolean(mediaKey));
-    $("history").innerHTML =
-      '<div id="recent"></div>' +
-      (mediaKey
-        ? /\.mp4($|\?)/i.test(mediaKey)
-          ? '<video muted autoplay loop playsinline src="' +
-            esc(mediaKey) +
-            '"></video>'
-          : '<img alt="Hebahan" src="' + esc(mediaKey) + '">'
-        : "");
+    $("history").classList.toggle("has-youtube",media.kind==="youtube");
+    $("history").innerHTML='<div id="recent"></div>'+media.html;
   }
   if(html!==goldHistoryKey){$("recent").innerHTML=html;goldHistoryKey=html;}
   const countsKey=codes.map(k=>v.counts[k]).join("|");
@@ -4596,14 +4681,6 @@ document.addEventListener("click", (ev) => {
       }
       run("issue", { k });
     }
-  } else if (a === "sound") {
-    unlock();
-    if($("language").value==="ms-MY")loadBank().catch(()=>{});
-    enabled = true;
-    ev.target.textContent = "Uji audio";
-    if(playing||queue.length){notify("Panggilan sedang berjalan. Uji audio selepas giliran selesai.");return;}
-    queue.push({no:"A018",d:1,test:true,callDate:v.date});
-    play();
   } else if (a === "full") {
     toggleTvFullscreen();
   } else if (a === "move") {
@@ -4690,6 +4767,7 @@ async function pollTV(){
  const pause=Math.min(16000,base*Math.pow(2,Math.min(tvNetworkFailures,3)));
  setTimeout(pollTV,pause+Math.floor(Math.random()*350));
 }
+initTvAudio();
 pollTV();
 
 </script>
