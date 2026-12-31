@@ -1,6 +1,6 @@
 // QMS PKPJ V32 – URL Worker sahaja. Logik kritikal tidak akan jatuh balik ke GAS.
 window.QMS_LEGACY_API = "https://script.google.com/macros/s/AKfycbwhxYpOknphZlhsKywe7BIkJGdARWIjNgJic94cW8zd9G43Zo5evPNsMTgrUuZtEzAU-A/exec";
-window.API = "https://qms-pkpj-v32.GANTI-SUBDOMAIN.workers.dev"; // Tukar URL sebenar Worker di sini sahaja.
+window.API = "https://qms-pkpj-v32.qms-pkpj.workers.dev"; // Tukar URL sebenar Worker di sini sahaja.
 window.QMS_READY = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/?$/i.test(window.API) && !/GANTI-SUBDOMAIN/i.test(window.API);
 window.QMS_FIREBASE = {
   apiKey: "AIzaSyCMqr7syMBgtAwA6PxZL8-vme5VErNuNxY",
