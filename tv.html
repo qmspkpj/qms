@@ -4615,7 +4615,7 @@ function tv() {
   const welcome="SELAMAT DATANG KE PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR (PKPJ)";
   const notice=(v.c.notice||"").trim();
   const isWelcome=[welcome,"SELAMAT DATANG KE PKPJ"].includes(notice.toUpperCase().replace(/[.!]+$/,""));
-  const announcement=welcome+(v.state==="break"?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN DIHENTIKAN SEMENTARA WAKTU DAN AKAN DISAMBUNG SELEPAS WAKTU REHAT. TERIMA KASIH.":v.open===false?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN TELAH DITUTUP. TERIMA KASIH KERANA TELAH BERURUSAN DENGAN PKPJ.":"")+(notice&&!isWelcome?"   •   "+notice:"");
+  const announcement=welcome+(v.state==="break"?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN DIHENTIKAN SEMENTARA WAKTU DAN AKAN DISAMBUNG SELEPAS WAKTU REHAT. TERIMA KASIH.":v.open===false?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN TELAH DITUTUP. TERIMA KASIH":"")+(notice&&!isWelcome?"   •   "+notice:"");
   if(footer.textContent!==announcement)footer.innerHTML="<span>"+esc(announcement)+"</span>";
 }
 function render() {
