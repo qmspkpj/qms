@@ -1147,17 +1147,16 @@ function validate(c) {
 function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
-function opened(c, t) {
-  let d = new Date(t + 28800000),
-    h = d.toISOString().slice(11, 16);
-  return (
-    c.mode === "open" ||
-    (c.mode === "auto" &&
-      c.days.includes(String(d.getUTCDay())) &&
-      h >= c.start &&
-      h < c.end)
-  );
+function operatingState_(c,t){
+ if(!c)return "closed";
+ if(c.mode==="open")return "open";
+ const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
+ if(c.mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
+ if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
+ return "open";
 }
+function opened(c,t){return operatingState_(c,t)==="open";}
 function empty() {
   return { tickets: {}, calls: [], paused: {}, requests: {}, seq: 0 };
 }
@@ -3735,6 +3734,7 @@ function local(p) {
   };
 }
 async function api(p) {
+  if(p.op==="read"&&q31TVOverride){const x=q31TVOverride;q31TVOverride=null;return x;}
   if (demo) return navigator.locks.request(ns, () => local(p));
   let a = await fetch(API, {
     method: "POST",
@@ -4768,10 +4768,34 @@ document.addEventListener("submit", (e) => {
     notify(err.message);
   }
 });
-// Satu permintaan TV pada satu masa; backoff apabila rangkaian gagal.
+// V31: Firestore for audio/TV events; GAS makes authoritative checks and fallback.
+let q31TVOverride=null,q31TVMirror=null,q31TVLastGas=0,q31TVSeen="",q31TVOnline=false,q31TVDataTime=0;
+if(!demo&&window.QMS31?.enabled)QMS31.watch(["qmsPublic","live"],m=>{
+  q31TVMirror=m;q31TVOnline=true;
+},()=>{q31TVOnline=false;q31TVMirror=null;});
 async function pollTV(){
- await run();
- const base=demo?1200:2400;
+ const m=q31TVMirror,now=Date.now();
+ const today=new Date(now+28800000).toISOString().slice(0,10);
+ const healthy=q31TVOnline&&m&&m.date===today&&Math.abs(now-m.time)<95000;
+ const key=m?m.date+":"+m.seq+":"+m.time:"";
+ try{
+ // Check Sheets every 15s for counts (issue batch) and fail back immediately if mirror stalls.
+ if(!healthy||!v||now-q31TVLastGas>=15000){
+    q31TVLastGas=now;await run();if(!tvNetworkFailures&&v)q31TVDataTime=v.time||q31TVDataTime;
+ }else if(key!==q31TVSeen&&m.time>=q31TVDataTime){
+    q31TVSeen=key;
+    const x=m.payload;
+    if(x.c&&x.counts&&Array.isArray(x.calls)){
+      const t=Date.now();
+      q31TVOverride={...x,rev:"fb:"+key,time:t,open:opened(x.c,t),state:operatingState_(x.c,t)};
+      await run();q31TVDataTime=m.time;q31TVOverride=null;
+    }
+ }else if(v){
+    // Keep schedule and on-screen clock ticking even when no events arrive.
+    const t=Date.now();v={...v,time:t,open:opened(v.c,t),state:operatingState_(v.c,t)};tv();
+ }
+ }catch(e){q31TVOverride=null;q31TVOnline=false;q31TVLastGas=0;console.warn("Mirror TV fallback",e);}
+ const base=demo?1200:healthy?700:2400;
  const pause=Math.min(16000,base*Math.pow(2,Math.min(tvNetworkFailures,3)));
  setTimeout(pollTV,pause+Math.floor(Math.random()*350));
 }
