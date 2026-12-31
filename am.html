@@ -53,6 +53,7 @@ function login(){ $("logout").hidden=true;$("main").innerHTML='<section class="p
 function currentId(){return pending?.id||receipt?.id||""}
 async function api(op,extra={}){
  const id=currentId(),p={op,token,id,am:true,portal:"am",...(op==="read"&&rev&&identity===id?{since:rev}:{}),...extra};
+ if(window.QMS31){const x=await QMS31.post(p,()=>msg("Sedang mendapatkan nombor giliran. Mohon tunggu…"));if(x.error)throw Error(x.error);return x;}
  const r=await fetch(window.API,{method:"POST",body:JSON.stringify(p),credentials:"omit",signal:AbortSignal.timeout(30000)});
  if(!r.ok)throw Error("Pelayan tidak tersedia.");const x=await r.json();if(x.error)throw Error(x.error);return x;
 }
