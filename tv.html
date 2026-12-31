@@ -4607,7 +4607,7 @@ function tv() {
   const welcome="SELAMAT DATANG KE PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR (PKPJ)";
   const notice=(v.c.notice||"").trim();
   const isWelcome=[welcome,"SELAMAT DATANG KE PKPJ"].includes(notice.toUpperCase().replace(/[.!]+$/,""));
-  const announcement=welcome+(notice&&!isWelcome?"   •   "+notice:"");
+  const announcement=(v.state==="break"?"WAKTU REHAT • PENGAMBILAN NOMBOR DIHENTIKAN SEMENTARA   •   ":v.open===false?"PENGAMBILAN NOMBOR DITUTUP • GILIRAN SEDIA ADA DITERUSKAN   •   ":"")+welcome+(notice&&!isWelcome?"   •   "+notice:"");
   if(footer.textContent!==announcement)footer.innerHTML="<span>"+esc(announcement)+"</span>";
 }
 function render() {
