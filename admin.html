@@ -3898,6 +3898,7 @@ function local(p) {
 }
 async function api(p) {
   if (demo) return navigator.locks.request(ns, () => local(p));
+  if(window.QMS31)return window.QMS31.post(p,()=>{if(p.op==="issue")notify("Sedang mendapatkan nombor giliran. Mohon tunggu…",true);});
   let a = await fetch(API, {
     method: "POST",
     body: JSON.stringify(p),
@@ -3908,7 +3909,7 @@ async function api(p) {
   return a.json();
 }
 function login() {
-  q26Data=null;q26Last=0;closeAccounts();dirty=false;
+  q26Data=null;q26Last=0;q31Firebase=null;closeAccounts();dirty=false;
   $("tools").innerHTML = "";
   $("main").innerHTML =
     '<section class="paper narrow login"><h1>' +
@@ -3922,13 +3923,20 @@ function login() {
     "</button></form></section>";
 }
 let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
-let q26Data=null,q26Last=0,q26Limit=50000;
+let q26Data=null,q26Last=0,q26Limit=50000,q31Firebase=null;
 try{if(localStorage.getItem("QMS_QUOTA_PLAN")==="workspace")q26Limit=500000;}catch(e){}
 function q26Number(x){return Number(x).toLocaleString("ms-MY");}
 function q26Clock(t){return new Date(t).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+function q31QuotaCard(detail){
+ const a=q31Firebase,last=a?.last,stale=last&&Date.now()-last.time>120000;
+ const state=!a?.enabled?"Belum aktif":!last||stale?"Tiada sync terkini":last.ok?"Aktif":"Fallback Google Sheets";
+ return '<div class="q26panel" style="margin-top:10px"><div class="q26heading"><span class="q26glyph">◈</span><div><strong>Firebase · Spark Hybrid</strong><small>'+esc(state)+'</small></div></div>'+
+ (last?'<p class="q26note">Sync terakhir '+q26Clock(last.time)+(last.ok?' · '+(last.writes||0)+' dokumen ditulis':' · '+esc(last.message||"Sync gagal"))+'</p>':'')+
+ (detail?'<p class="q26note">Had Spark: 50,000 bacaan, 20,000 penulisan dan 20,000 pemadaman sehari. 1 GiB storan, 10 GiB trafik keluar sebulan. Angka baki sebenar hanya di Firebase Console; tiada permintaan monitor tambahan.</p><a href="https://console.firebase.google.com/project/qms-pkpj/firestore/usage" target="_blank" rel="noopener">Lihat penggunaan Firebase rasmi</a>':'')+'</div>';
+}
 function q26Card(detail=false){
  const q=q26Data;
- if(!q?.available)return '<div class="q26panel"><div class="q26heading"><span class="q26glyph">◴</span><div><strong>Pemantauan kuota</strong><small>PropertiesService · anggaran QMS</small></div></div><p class="q26note">Belum ada bacaan pemantauan. Menunggu kemas kini pelayan V26.</p></div>';
+ if(!q?.available)return '<div class="q26panel"><div class="q26heading"><span class="q26glyph">◴</span><div><strong>Pemantauan kuota</strong><small>PropertiesService · anggaran QMS</small></div></div><p class="q26note">Belum ada bacaan pemantauan. Menunggu kemas kini pelayan.</p></div>'+q31QuotaCard(detail);
  const used=q.rolling,remaining=Math.max(0,q26Limit-used),pct=used/q26Limit*100;
  const state=pct>=90?"Kritikal":pct>=70?"Perhatian":"Rendah",cls=pct>=90?"critical":pct>=70?"warning":"good";
  const stale=Date.now()-q26Last>180000;
@@ -3938,7 +3946,7 @@ function q26Card(detail=false){
  (detail?'<div class="q26detail"><label>Jenis akaun pemilik Web App<select id="q26plan"><option value="consumer" '+(q26Limit===50000?'selected':'')+'>Gmail biasa · 50,000</option><option value="workspace" '+(q26Limit===500000?'selected':'')+'>Google Workspace · 500,000</option></select></label><p><b>Hari ini (Malaysia):</b> '+q26Number(q.daily)+' operasi</p><p><b>Rekod mula:</b> '+q26Clock(q.start)+'</p>'+
  ((q.time-q.start<86400000)?'<p class="q26note">Rekod belum meliputi 24 jam penuh.</p>':'')+
  ((q.recovered&&q.time-q.recovered<86400000)?'<p class="q26note">Cache pernah dipulihkan daripada checkpoint; beberapa operasi terkini mungkin tidak direkod.</p>':'')+
- '<p class="q26note">Baki ialah anggaran untuk QMS sahaja, bukan baki rasmi Google. Aktiviti skrip lain dan masa reset sebenar tidak dapat dilihat. Rekod dibahagi dalam selang 5 minit. Pilihan jenis akaun disimpan pada pelayar ini.</p><a href="https://developers.google.com/apps-script/guides/services/quotas" target="_blank" rel="noopener">Had rasmi Google Apps Script</a></div>':'')+'</div>';
+ '<p class="q26note">Baki ialah anggaran untuk QMS sahaja, bukan baki rasmi Google. Aktiviti skrip lain dan masa reset sebenar tidak dapat dilihat. Rekod dibahagi dalam selang 5 minit. Pilihan jenis akaun disimpan pada pelayar ini.</p><a href="https://developers.google.com/apps-script/guides/services/quotas" target="_blank" rel="noopener">Had rasmi Google Apps Script</a></div>':'')+'</div>'+q31QuotaCard(detail);
 }
 function q26Paint(){
  const a=$("q26summary");if(a)a.innerHTML=q26Card();
@@ -4010,6 +4018,7 @@ async function run(op = "read", extra = {}) {
       sessionStorage.setItem(key, token);
     }
     fastFailures=0;
+    if(r.firebase)q31Firebase=r.firebase;
     if(r.quota){q26Data=r.quota;q26Last=Date.now();q26Paint();}
     else if(p.quota){q26Last=Date.now();}
     if(r.same&&v){
