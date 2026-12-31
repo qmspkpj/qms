@@ -984,7 +984,17 @@ footer span{animation-duration:19s;animation-delay:-6s}
 @media(max-width:520px){#counters .actions{gap:8px}#counters .actions button{font-size:13px;padding:11px 8px}.chips{gap:8px}.chips span{min-width:44px}}
 @media print{#counters{display:none}}
 </style>
-  </head>
+  <style>.media-hint{margin:-4px 0 15px;color:#5b6b83;font-size:.82rem;line-height:1.5}</style><style>
+.q25summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 14px}.q25summary strong{font-size:22px}.q25summary span{font-size:12px;font-weight:800;border-radius:999px;padding:8px 12px;background:#edeafd;color:#40359d;text-align:center}
+.q25grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}#stats .stats .paper{padding:12px 16px;display:grid;grid-template-columns:54px 1fr;gap:2px 10px;align-items:center;min-height:88px}#stats .stats .paper .icon{grid-row:span 2;margin:0}#stats .stats .paper h2{font-size:18px;margin:0}#stats .stats .paper b{font-size:14px}.q25tile{margin:0;background:linear-gradient(145deg,#fff,#f0f0fa);border:1px solid #fff;box-shadow:0 5px 0 #c5c8e2,0 12px 22px #242b5a18;border-radius:18px;min-height:90px;display:flex;align-items:center;text-align:left;gap:14px;padding:15px;color:#182147;white-space:normal}.q25tile:hover{border-color:#6555cc;transform:translateY(-2px)}.q25tile strong,.q25tile small{display:block}.q25tile strong{font-size:16px;font-weight:850;line-height:1.2}.q25tile small{font-size:12px;color:#58607d;margin-top:5px;line-height:1.35}.q25tile b{margin-left:auto;color:#6958c8;font-size:24px}.q25icon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#8074ee,#4436b1);box-shadow:0 4px 0 #34288e,0 9px 15px #5446bb35;color:#fff;font-size:27px;font-weight:800}.q25tile:nth-child(3n+2) .q25icon{background:linear-gradient(145deg,#e8bb6c,#a66b20);box-shadow:0 4px 0 #8c581b}.q25tile:nth-child(3n) .q25icon{background:linear-gradient(145deg,#56bdaf,#267a73);box-shadow:0 4px 0 #1d625b}
+.q25modal{width:min(830px,94vw);max-height:88dvh;padding:20px;overflow:auto;background:#f7f8fd;box-shadow:0 20px 60px #070e3345}.q25modal .paper{margin:0;padding:16px;box-shadow:none;border:0}.q25head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.q25head h2{margin:0}.q25head button{font-size:23px;min-width:42px;padding:6px 10px}.q25msg:not(:empty){padding:10px;background:#fff2dc;color:#8b4e14;border-radius:10px;margin:8px 0}.q25break{border:1px solid #c9c5e9;border-radius:15px;padding:14px;margin:0 0 16px}.q25break legend{font-weight:850;color:#5145bd;padding:0 8px}.q25modal [hidden]{display:none!important}
+@media(max-width:840px){.q25grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:490px){.q25grid{gap:10px}.q25tile{padding:11px;gap:8px;min-height:108px}.q25icon{width:34px;height:34px;font-size:21px}.q25tile strong{font-size:13px}.q25tile small{font-size:11px}.q25tile b{display:none}.q25summary strong{font-size:17px}.q25summary span{font-size:10px}.q25modal{padding:12px}}
+@media print{.q25summary,.q25grid,.q25head,.q25msg{display:none!important}body:not(.qrprint) #q25-report[open],body.qrprint #q25-qr[open]{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}dialog::backdrop{display:none!important}body.qrprint #q25-qr #poster{display:block!important}}
+</style><style>
+.q26open{display:block;width:100%;margin:12px 0 18px!important;padding:0!important;text-align:left;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;white-space:normal!important;border-radius:16px!important}.q26panel{padding:15px 18px;border:1px solid #d8dcef;background:linear-gradient(120deg,#fff,#eff4ff);box-shadow:0 4px 0 #c6cce3,0 9px 20px #2b347212;border-radius:16px;display:block;text-align:left;color:#202652}
+.q26heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}.q26heading strong,.q26heading small{display:block}.q26heading strong{font-weight:850;font-size:16px}.q26heading small,.q26values small,.q26foot span{font-size:12px;color:#5f6984}.q26glyph{display:grid;place-items:center;width:37px;height:37px;border-radius:10px;flex:none;background:linear-gradient(145deg,#7972de,#4940ba);color:white;box-shadow:0 3px 0 #322b92;font-size:24px}.q26status{margin-left:auto;padding:5px 10px;border-radius:40px;font-size:11px;font-weight:800}.q26status.good{background:#d9f5e9;color:#147346}.q26status.warning{background:#fff0cc;color:#8a5a0c}.q26status.critical{background:#ffe0e0;color:#a32121}.q26values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 11px}.q26values small,.q26values b{display:block}.q26values b{font-weight:900;font-size:clamp(16px,2.5vw,24px);font-variant-numeric:tabular-nums}.q26bar{height:9px;background:#dce1ed;border-radius:99px;overflow:hidden}.q26bar i{height:100%;display:block;border-radius:99px;background:#20a071}.q26bar i.warning{background:#e1a51b}.q26bar i.critical{background:#d43e44}.q26foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px}.q26note{font-size:13px;color:#59627e;line-height:1.5;margin:8px 0}.q26detail{margin-top:18px;border-top:1px solid #cbd2e6;padding-top:12px}.q26detail label{font-size:13px;font-weight:bold}.q26detail select{margin-top:6px}.q26modal .q26panel{box-shadow:none}.q26open:hover .q26panel{border-color:#6862cc}
+@media(max-width:490px){.q26panel{padding:12px}.q26heading small,.q26values small,.q26foot span{font-size:10px}.q26foot{flex-wrap:wrap}.q26values b{font-size:16px}}@media print{.q26open{display:none!important}}
+</style></head>
   <body data-page="admin">
     <header>
       <div class="brand">
@@ -1056,17 +1066,30 @@ function validate(c) {
 function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
-function opened(c, t) {
-  let d = new Date(t + 28800000),
-    h = d.toISOString().slice(11, 16);
-  return (
-    c.mode === "open" ||
-    (c.mode === "auto" &&
-      c.days.includes(String(d.getUTCDay())) &&
-      h >= c.start &&
-      h < c.end)
-  );
+const breakDefaults={breakMonThuMode:"off",breakMonThuStart:"13:00",breakMonThuEnd:"14:00",breakFriMode:"off",breakFriStart:"12:15",breakFriEnd:"14:45"};
+function operatingState_(c,t){
+ if(!c)return "closed";
+ if(c.mode==="open")return "open";
+ const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
+ if(c.mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
+ if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
+ return "open";
 }
+function opened(c,t){return operatingState_(c,t)==="open";}
+function closedMessage_(c,t){return operatingState_(c,t)==="break"?"Kaunter sedang REHAT. Pengambilan nombor disambung selepas waktu rehat.":"Kaunter telah ditutup. Pengambilan nombor giliran telah tamat.";}
+function normalizeBreaks_(c,old){
+ const b={...breakDefaults};
+ for(const k of Object.keys(b))b[k]=c[k]??old?.[k]??b[k];
+ for(const p of ["breakMonThu","breakFri"]){
+  const mode=b[p+"Mode"],start=b[p+"Start"],end=b[p+"End"];
+  check(["off","on"].includes(mode),"Pilihan waktu rehat tidak sah.");
+  check([start,end].every(h=>/^([01]\d|2[0-3]):[0-5]\d$/.test(h)), "Semak format waktu rehat.");
+  if(mode==="on")check(start<end&&start>=c.start&&end<=c.end,"Waktu rehat mesti dalam waktu operasi dan masa mula sebelum tamat.");
+ }
+ return {...c,...b};
+}
+
 function empty() {
   return { tickets: {}, calls: [], paused: {}, requests: {}, seq: 0 };
 }
@@ -3842,6 +3865,7 @@ if (demo) {
       .join(" ");
 }
 function notify(msg, sticky = false) {
+  const m=document.querySelector(".q25modal[open] .q25msg");if(m)m.textContent=msg;
   clearTimeout(noticeTimer);
   $("alert").textContent = msg;
   $("alert").hidden = false;
@@ -3884,7 +3908,7 @@ async function api(p) {
   return a.json();
 }
 function login() {
-  closeAccounts();dirty=false;
+  q26Data=null;q26Last=0;closeAccounts();dirty=false;
   $("tools").innerHTML = "";
   $("main").innerHTML =
     '<section class="paper narrow login"><h1>' +
@@ -3898,6 +3922,30 @@ function login() {
     "</button></form></section>";
 }
 let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
+let q26Data=null,q26Last=0,q26Limit=50000;
+try{if(localStorage.getItem("QMS_QUOTA_PLAN")==="workspace")q26Limit=500000;}catch(e){}
+function q26Number(x){return Number(x).toLocaleString("ms-MY");}
+function q26Clock(t){return new Date(t).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+function q26Card(detail=false){
+ const q=q26Data;
+ if(!q?.available)return '<div class="q26panel"><div class="q26heading"><span class="q26glyph">◴</span><div><strong>Pemantauan kuota</strong><small>PropertiesService · anggaran QMS</small></div></div><p class="q26note">Belum ada bacaan pemantauan. Menunggu kemas kini pelayan V26.</p></div>';
+ const used=q.rolling,remaining=Math.max(0,q26Limit-used),pct=used/q26Limit*100;
+ const state=pct>=90?"Kritikal":pct>=70?"Perhatian":"Rendah",cls=pct>=90?"critical":pct>=70?"warning":"good";
+ const stale=Date.now()-q26Last>180000;
+ return '<div class="q26panel"><div class="q26heading"><span class="q26glyph">◴</span><div><strong>Pemantauan kuota</strong><small>PropertiesService · 24 jam terakhir (anggaran)</small></div><span class="q26status '+cls+'">'+state+'</span></div>'+
+ '<div class="q26values"><div><small>Digunakan</small><b>'+q26Number(used)+'</b></div><div><small>Baki anggaran</small><b>'+q26Number(remaining)+'</b></div><div><small>Had rujukan</small><b>'+q26Number(q26Limit)+'</b></div></div>'+
+ '<div class="q26bar" role="meter" aria-label="Anggaran penggunaan kuota" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.min(100,pct).toFixed(2)+'"><i class="'+cls+'" style="width:'+Math.min(100,pct)+'%"></i></div><div class="q26foot"><b>'+pct.toFixed(2)+'% digunakan</b><span>'+(stale?"Bacaan lama · ":"")+'Dikemas kini '+q26Clock(q.time)+'</span></div>'+
+ (detail?'<div class="q26detail"><label>Jenis akaun pemilik Web App<select id="q26plan"><option value="consumer" '+(q26Limit===50000?'selected':'')+'>Gmail biasa · 50,000</option><option value="workspace" '+(q26Limit===500000?'selected':'')+'>Google Workspace · 500,000</option></select></label><p><b>Hari ini (Malaysia):</b> '+q26Number(q.daily)+' operasi</p><p><b>Rekod mula:</b> '+q26Clock(q.start)+'</p>'+
+ ((q.time-q.start<86400000)?'<p class="q26note">Rekod belum meliputi 24 jam penuh.</p>':'')+
+ ((q.recovered&&q.time-q.recovered<86400000)?'<p class="q26note">Cache pernah dipulihkan daripada checkpoint; beberapa operasi terkini mungkin tidak direkod.</p>':'')+
+ '<p class="q26note">Baki ialah anggaran untuk QMS sahaja, bukan baki rasmi Google. Aktiviti skrip lain dan masa reset sebenar tidak dapat dilihat. Rekod dibahagi dalam selang 5 minit. Pilihan jenis akaun disimpan pada pelayar ini.</p><a href="https://developers.google.com/apps-script/guides/services/quotas" target="_blank" rel="noopener">Had rasmi Google Apps Script</a></div>':'')+'</div>';
+}
+function q26Paint(){
+ const a=$("q26summary");if(a)a.innerHTML=q26Card();
+ const b=$("q26detail");if(b)b.innerHTML=q26Card(true);
+}
+document.addEventListener("change",e=>{if(e.target.id==="q26plan"){q26Limit=e.target.value==="workspace"?500000:50000;try{localStorage.setItem("QMS_QUOTA_PLAN",e.target.value);}catch(e){}q26Paint();}});
+
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
     if (!$("login")) login();
@@ -3921,6 +3969,7 @@ async function run(op = "read", extra = {}) {
       id,
       token,
       tv: page === "tv",
+      ...(page==="admin"&&(op==="login"||op==="read"&&Date.now()-q26Last>=60000)?{quota:true}:{}),
       ...(op==="read"&&v?.rev&&lastViewId===id&&lastViewToken===token?{since:v.rev}:{}),
       request: uid(),
       newId: uid(),
@@ -3961,6 +4010,8 @@ async function run(op = "read", extra = {}) {
       sessionStorage.setItem(key, token);
     }
     fastFailures=0;
+    if(r.quota){q26Data=r.quota;q26Last=Date.now();q26Paint();}
+    else if(p.quota){q26Last=Date.now();}
     if(r.same&&v){
       v={...v,...r};
       if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
@@ -3978,7 +4029,7 @@ async function run(op = "read", extra = {}) {
       dialog = "";
       dirty = false;
       last = "";
-      if (op === "save") notify("Tetapan disimpan.");
+      if (op === "save"){document.querySelector(".q25modal[open]")?.close();notify("Tetapan disimpan.");}
     }
     if ($("alert").dataset.offline) {
       $("alert").hidden = true;
@@ -4386,8 +4437,46 @@ document.addEventListener("click",e=>{
  drawDesks(ds)
 })
 
+function securityPanel(c){
+ const onoff=(id,label)=>'<label>'+label+'<select id="'+id+'">'+opts([["off","Tidak aktif"],["on","Aktif"]],c[id]||"off")+'</select></label>';
+ const input=(id,label,val)=>'<label>'+label+'<input id="'+id+'" inputmode="decimal" value="'+esc(val??"")+'"></label>';
+ return '<hr><h2>Keselamatan QR</h2>'+onoff("qrMode","Dynamic QR · 30 saat")+onoff("geoMode","Pengesahan lokasi")+
+  '<div class="pair">'+input("geoLat","Latitud",c.geoLat)+input("geoLng","Longitud",c.geoLng)+'</div>'+
+  '<label>Radius dibenarkan (meter)<input id="geoRadius" type="number" min="25" max="1000" value="'+esc(c.geoRadius||100)+'"></label>'+
+  '<button type="button" data-act="q23loc">Guna lokasi peranti ini</button><p class="media-hint">Tetapkan lokasi tepat di kaunter. GPS tidak disimpan. Jana kod sambungan tablet terlebih dahulu sebelum mengaktifkan Dynamic QR.</p>';
+}
+let q23AdminBusy=false;
+async function q23Admin(op){
+ if(busy||q23AdminBusy)return;
+ if(op==="qrRotate"&&!confirm("Jana kod sambungan baharu? Semua tablet QR lama perlu disambung semula."))return;
+ q23AdminBusy=true;try{
+  const r=await api({op,token});if(r.error)throw Error(r.error);
+  if(op==="qrRotate"){window.prompt("Salin kod sambungan ini ke tablet qr.html. Jangan kongsi dengan pemohon.",r.pair);}
+  else notify("Anggaran "+r.estimate.toLocaleString("ms-MY")+" permintaan dalam 5 minit lengkap terakhir (sampel; bukan baki kuota Google).",true);
+ }catch(e){notify(e.message||"Sambungan terganggu.",true);}finally{q23AdminBusy=false;}
+}
+const menuItems=[
+ ["operation","◷","Waktu operasi","Jadual buka dan tutup"],
+ ["break","☕","Waktu rehat","Isnin–Khamis dan Jumaat"],
+ ["counters","▦","Pengurusan kaunter","Tetapkan urusan dan nombor kaunter"],
+ ["report","▥","Laporan harian","Statistik, Excel dan PDF"],
+ ["accounts","♟","Pengurusan akaun","ID dan kata laluan"],
+ ["links","🔗","Pautan sistem","Buka dan salin semua portal"],
+ ["qr","▣","Paparan QR","Kod tablet, cetak dan sambungan"],
+ ["security","⌖","Keselamatan QR","Dynamic QR dan lokasi"],
+ ["media","♫","Hebahan & audio","Video, teks dan suara"]
+];
+function menuCard([id,icon,title,desc]){
+ return '<button type="button" class="q25tile" data-menu="'+id+'"><span class="q25icon" aria-hidden="true">'+icon+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span><b aria-hidden="true">›</b></button>';
+}
+function modal(id,label,body){
+ return '<dialog class="q25modal" id="q25-'+id+'" aria-labelledby="q25title-'+id+'"><div class="q25head"><h2 id="q25title-'+id+'">'+label+'</h2><button type="button" data-close-menu aria-label="Tutup">×</button></div><div class="q25msg" role="status" aria-live="polite"></div>'+body+'</dialog>';
+}
+function breakPanel(c){
+ return [["breakMonThu","Isnin – Khamis"],["breakFri","Jumaat"]].map(([k,label])=>'<fieldset class="q25break"><legend>'+label+'</legend><label>Waktu rehat<select id="'+k+'Mode">'+opts([["off","Tidak perlu rehat"],["on","Aktifkan waktu rehat"]],c[k+"Mode"])+'</select></label><div class="pair"><label>Mula rehat<input id="'+k+'Start" type="time" value="'+esc(c[k+"Start"])+'"></label><label>Tamat rehat<input id="'+k+'End" type="time" value="'+esc(c[k+"End"])+'"></label></div></fieldset>').join("")+'<p class="media-hint">Berfungsi dalam mod Ikut jadual. QR ditutup sementara dan kembali secara automatik selepas rehat. Waktu contoh boleh diubah.</p>';
+}
 function admin() {
-  let c = v.c;
+  let c = {...breakDefaults,...v.c};
   let field = (label, k, type = "text", attr = "") =>
     "<label>" +
     label +
@@ -4401,11 +4490,14 @@ function admin() {
     attr +
     "></label>";
   return (
-    linkPanel()+counterPanel(c.desks)+'<div id="stats">' +
+    '<div id="stats">' +
     stats() +
-    '</div><section id="report" class="paper">' +
-    report() +
-    '</section><div class="work"><form id="settings" class="paper"><h2>Tetapan operasi</h2><select id="mode">' +
+    '</div><button type="button" class="q26open" data-menu="quota" aria-label="Buka butiran penggunaan kuota"><div id="q26summary">'+q26Card()+'</div></button><div class="q25summary"><strong>Menu pentadbiran</strong><span>'+ (v.state==="break"?"REHAT":v.open?"PENGAMBILAN DIBUKA":"PENGAMBILAN DITUTUP")+'</span></div><div class="q25grid">'+menuItems.map(menuCard).join("")+'</div>'+
+    modal("quota","Penggunaan kuota harian",'<div id="q26detail">'+q26Card(true)+'</div>')+
+    modal("links","Pautan sistem",linkPanel())+
+    modal("counters","Pengurusan kaunter",counterPanel(c.desks))+
+    modal("report","Laporan harian",'<section id="report" class="paper">'+report()+'</section>')+
+    modal("settings","Tetapan",'<form id="settings" class="paper" novalidate><div data-pane="operation"><label>Mod operasi<select id="mode">' +
     opts(
       [
         ["auto", "Ikut jadual"],
@@ -4414,9 +4506,9 @@ function admin() {
       ],
       c.mode,
     ) +
-    '</select><div class="pair">' +
+    '</select></label><div class="pair">' +
     field("Mula", "start", "time") +
-    field("Tamat", "end", "time") +
+    field("Tutup pengambilan nombor", "end", "time") +
     "</div>" +
     field("Hari operasi · 1 Isnin hingga 6 Sabtu, 0 Ahad", "days") +
     field(
@@ -4425,18 +4517,16 @@ function admin() {
       "number",
       'min="0" max="9999"',
     ) +
-    field("Teks hebahan", "notice") +
-    field("Pautan HTTPS poster atau video MP4", "media", "url") +
+    '</div><div data-pane="break" hidden>'+breakPanel(c)+'</div><div data-pane="media" hidden>'+field("Teks hebahan", "notice") +
+    field("Pautan HTTPS poster, video MP4 atau YouTube", "media", "url") + '<p class="media-hint">YouTube: tampal pautan video individu (watch?v=, youtu.be atau Shorts). Video dimainkan tanpa bunyi supaya suara panggilan jelas. Kosongkan untuk tutup hebahan.</p>' +
     '<div class="pair">' +
     field("Ulangan", "repeat", "number", 'min="1" max="3"') +
     field("Kelantangan %", "volume", "number", 'min="0" max="100"') +
-    '</div><button class="primary">Simpan tetapan</button></form><section class="paper center" id="poster"><img class="crest" src="data:image/webp;base64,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" alt="PKPJ"><h2>Imbas untuk ambil nombor</h2>' +
-    qr() +
-    "<p>" +
-    esc(homeURL) +
-    "</p>" +
-    btn("Cetak QR", "qrprint") +
-    "</section></div>"
+    '</div></div><div data-pane="security" hidden>'+securityPanel(c)+'</div><button class="primary">Simpan tetapan</button></form>')+modal("qr","Paparan QR",'<section class="paper center" id="poster"><img class="crest" src="data:image/webp;base64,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" alt="PKPJ"><h2>Imbas untuk ambil nombor</h2>' +
+    (c.qrMode==="on"?'<p>Dynamic QR aktif. Gunakan paparan tablet; QR statik tidak sah untuk tiket baharu.</p>':qr()+"<p>"+esc(homeURL)+"</p>"+btn("Cetak QR","qrprint"))+
+    '<a class="primary" href="qr.html" target="_blank" rel="noopener">Buka paparan tablet QR</a><p></p>'+
+    btn("Jana kod sambungan tablet","q23pair")+btn("Semak anggaran beban API","q23monitor")+
+    "</section>")
   );
 }
 let ctx,
@@ -4634,8 +4724,9 @@ function render() {
   if (secure)
     $("tools").innerHTML =
       "<small>" + clock(v.time) + "</small>" + btn("Log keluar", "logout");
-  if (page === "admin" && $("settings") && dirty) {
+  if (page === "admin" && $("settings") && (dirty||document.querySelector(".q25modal[open]"))) {
     $("stats").innerHTML = stats();
+    const st=document.querySelector(".q25summary span");if(st)st.textContent=v.state==="break"?"REHAT":v.open?"PENGAMBILAN DIBUKA":"PENGAMBILAN DITUTUP";
     $("report").innerHTML = report();
     return;
   }
@@ -4681,9 +4772,34 @@ function download() {
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(r), name);
   XLSX.writeFile(book, "Sistem QMS PKPJ-" + v.date + ".xlsx");
 }
+document.addEventListener("click",ev=>{
+ const tile=ev.target.closest("[data-menu]");
+ if(tile){
+  if(busy)return;
+  const id=tile.dataset.menu;
+  if(id==="accounts"){manage();return}
+  const settings=["operation","break","media","security"].includes(id);
+  const box=$("q25-"+(settings?"settings":id));
+  if(!box)return;
+  if(settings){box.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x.dataset.pane!==id);$("q25title-settings").textContent=menuItems.find(x=>x[0]===id)[2];}
+  box.querySelector(".q25msg").textContent="";
+  box.showModal();
+ }
+ if(ev.target.closest("[data-close-menu]")){
+  if(busy)return;
+  const box=ev.target.closest(".q25modal");if(box){box.close();dirty=false;render();}
+ }
+});
+document.addEventListener("cancel",ev=>{
+ if(ev.target.matches(".q25modal")){ev.preventDefault();if(!busy){ev.target.close();dirty=false;render();}}
+},true);
 document.addEventListener("click", (ev) => {
   let a = ev.target.closest("[data-act]")?.dataset.act;
   if (!a) return;
+  if(a==="q23pair"){q23Admin("qrRotate");return}
+  if(a==="q23monitor"){q23Admin("monitor");return}
+  if(a==="q23loc"){if(!navigator.geolocation)return notify("GPS tidak tersedia.");
+   navigator.geolocation.getCurrentPosition(pos=>{if(!$("geoLat"))return;$("geoLat").value=pos.coords.latitude.toFixed(6);$("geoLng").value=pos.coords.longitude.toFixed(6);dirty=true;notify("Lokasi dikesan · ketepatan "+Math.round(pos.coords.accuracy)+" m. Semak sebelum simpan.");},()=>notify("Lokasi gagal dikesan. Masukkan koordinat secara manual."),{enableHighAccuracy:true,maximumAge:0,timeout:15000});return;}
   if(a==="accounts"){manage();return}
   if (a.startsWith("pick")) {
     let k = a.slice(-1);
@@ -4772,10 +4888,10 @@ document.addEventListener("submit", (e) => {
   const missing=c.desks.indexOf("")
   if(missing!==-1)return notify("Pilih urusan bagi Kaunter "+pad(missing+1)+".")
   for(const k of codes)if(!c.desks.some(d=>d.includes(k)))return notify("Pilih kaunter bagi "+names[k]+".")
-  if(e.target.id==="counters"&&Array.from($("settings").querySelectorAll("input,select")).some(el=>v.c[el.id]!==c[el.id])&&!confirm("Simpan perubahan kaunter dan tetapan operasi bersama?"))return
+  if(e.target.id==="counters"&&Array.from($("settings").querySelectorAll("input,select")).some(el=>(v.c[el.id]??breakDefaults[el.id])!==c[el.id])&&!confirm("Simpan perubahan kaunter dan tetapan operasi bersama?"))return
   if(e.target.id==="settings"&&String(v.c.desks)!==String(c.desks)&&!confirm("Simpan tetapan operasi bersama perubahan kaunter?"))return
   try {
-    run("save", { c: validate(c) });
+    run("save", { c: normalizeBreaks_(validate(c),v.c) });
   } catch (err) {
     notify(err.message);
   }
