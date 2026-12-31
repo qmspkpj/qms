@@ -1014,6 +1014,11 @@ body[data-page=tv] #focus .call-status{color:#f8d890;font-size:clamp(10px,min(1.
 body[data-page=tv] #focus .call-status i{display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#f8d890;vertical-align:middle;margin-right:7px}
 body[data-page=tv] #focus .number{font-size:min(15.6vw,28vh);font-weight:900;line-height:.94;letter-spacing:-.055em;margin:min(1.8vh,14px) 0;color:#efd08a;text-shadow:0 2px #fff2c0,0 5px #b78d45,0 9px #6e4d24,0 14px 14px #0007;animation:none;font-variant-numeric:tabular-nums}
 body[data-page=tv] #focus .number.long{font-size:min(12.8vw,24vh)}
+/* V29: pulse only when a new call is presented, without hiding the number. */
+body[data-page=tv] #focus .number.q29pulse,
+body[data-page=tv] #focus h1 strong.q29pulse{animation:q29CallPulse 1s ease-in-out 5 both}
+@keyframes q29CallPulse{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.60;filter:brightness(1.22)}}
+@media(prefers-reduced-motion:reduce){body[data-page=tv] #focus .number.q29pulse,body[data-page=tv] #focus h1 strong.q29pulse{animation:none!important}}
 body[data-page=tv] #focus h1{color:#f6e0ad;text-shadow:none;font-weight:750;font-size:clamp(20px,min(3.5vw,7vh),57px);margin:min(2.2vh,18px) 0 0;letter-spacing:.03em}
 body[data-page=tv] #focus h1 strong{color:#fff;font-size:1.45em;font-variant-numeric:tabular-nums}
 body[data-page=tv] #history{background:linear-gradient(150deg,#26354a,#182336);color:#f7f0dc;border:1px solid #596270;box-shadow:0 5px #080f1c,0 12px 22px #0004;padding:clamp(12px,1.9vw,30px);gap:8px}
@@ -4441,7 +4446,7 @@ async function play(){
    while(queue.length&&enabled&&ctx?.state==="running"){
      const x=queue.shift();
      try{
-       highlight(x);
+       highlight(x,true);
        await chime();
        await delay(220);
        const repetitions=x.test?1:Math.max(1,Math.min(3,Number(v.c.repeat)||1));
@@ -4480,15 +4485,16 @@ function collectTvCalls(date,calls){
  return ordered;
 }
 let goldFocusKey="";
-function highlight(x){
+function highlight(x,pulse=false){
  const focus=$("focus");if(!focus)return;
  const mark=x?JSON.stringify([x.callDate||v.date,x.seq,x.no,x.d,!!x.test]):"empty";
- if(mark===goldFocusKey)return;
+ if(mark===goldFocusKey&&!pulse)return;
  goldFocusKey=mark;
+ const effect=x&&pulse?" q29pulse":"";
  focus.innerHTML='<div class="call-status"><i></i>'+ (x?"SEDANG DIPANGGIL":"SISTEM GILIRAN")+'</div>'+
  '<div class="eyebrow">'+esc(x?(x.test?"Ujian audio":names[x.no[0]]||"Giliran"):"Selamat datang")+'</div>'+
- '<div class="number'+(x?.no?.length>4?' long':'')+'">'+esc(x?.no||"—")+'</div>'+
- '<h1>KAUNTER <strong>'+esc(x?pad(x.d):"—")+'</strong></h1>';
+ '<div class="number'+(x?.no?.length>4?' long':'')+effect+'">'+esc(x?.no||"—")+'</div>'+
+ '<h1>KAUNTER <strong class="'+effect.trim()+'">'+esc(x?pad(x.d):"—")+'</strong></h1>';
 }
 function voiceList(){
  const lang=$("language").value
@@ -4564,13 +4570,15 @@ function tv() {
     $("main").innerHTML =
       '<div class="screen"><section id="focus"></section><section class="paper" id="history"></section></div><div id="totals"></div><footer></footer>';
   }
+  const previousTvDay=tvDay,previousCursor=cursor;
   const orderedCalls=collectTvCalls(v.date,v.calls);
+  const visualNewCall=!!previousTvDay&&!!latestTvCall&&(previousTvDay!==v.date||cursor>previousCursor);
   const dateText=new Date(v.time).toLocaleDateString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",weekday:"long",day:"numeric",month:"long",year:"numeric"});
   const minute=clock(v.time), hour=Number(minute.slice(0,2));
   const hm=String(hour%12||12).padStart(2,"0")+minute.slice(2)+" "+(hour<12?"PAGI":hour<19?"PETANG":"MALAM");
   const clockKey=hm+dateText;if(clockKey!==goldClockKey){$("time").innerHTML=esc(hm)+"<small>"+esc(dateText)+"</small>";goldClockKey=clockKey;}
   if(!playing&&last!==v.date+cursor){
-    highlight(latestTvCall);
+    highlight(latestTvCall,visualNewCall);
     last=v.date+cursor;
   }
   let html =
@@ -4607,7 +4615,7 @@ function tv() {
   const welcome="SELAMAT DATANG KE PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR (PKPJ)";
   const notice=(v.c.notice||"").trim();
   const isWelcome=[welcome,"SELAMAT DATANG KE PKPJ"].includes(notice.toUpperCase().replace(/[.!]+$/,""));
-  const announcement=(v.state==="break"?"WAKTU REHAT • PENGAMBILAN NOMBOR DIHENTIKAN SEMENTARA   •   ":v.open===false?"PENGAMBILAN NOMBOR DITUTUP • GILIRAN SEDIA ADA DITERUSKAN   •   ":"")+welcome+(notice&&!isWelcome?"   •   "+notice:"");
+  const announcement=welcome+(v.state==="break"?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN DIHENTIKAN SEMENTARA WAKTU DAN AKAN DISAMBUNG SELEPAS WAKTU REHAT. TERIMA KASIH.":v.open===false?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN TELAH DITUTUP. TERIMA KASIH KERANA TELAH BERURUSAN DENGAN PKPJ.":"")+(notice&&!isWelcome?"   •   "+notice:"");
   if(footer.textContent!==announcement)footer.innerHTML="<span>"+esc(announcement)+"</span>";
 }
 function render() {
