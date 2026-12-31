@@ -3652,6 +3652,7 @@ function local(p) {
 }
 async function api(p) {
   if (demo) return navigator.locks.request(ns, () => local(p));
+  if(window.QMS31)return window.QMS31.post(p,()=>{if(p.op==="issue")notify("Sedang mendapatkan nombor giliran. Mohon tunggu…",true);});
   let a = await fetch(API, {
     method: "POST",
     body: JSON.stringify(p),
