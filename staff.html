@@ -991,6 +991,17 @@ body[data-page=staff] .work .service small{grid-column:2;grid-row:3;font-size:11
 body[data-page=staff] .work .service:after{right:10px;top:16px;width:6px;height:6px}
 body[data-page=staff] .work .linked-counter{border:1px solid var(--tone);box-shadow:inset 0 2px #fff,0 4px var(--tone),0 10px 18px #293d762e}
 @media(max-width:550px){.counter-title{gap:13px;padding:12px 15px;min-height:85px}.counter-number{min-width:68px}.counter-number strong{font-size:36px}body[data-page=staff] .work .service{grid-template-columns:38px minmax(0,1fr);padding:11px 7px;gap:3px 7px;min-height:105px}body[data-page=staff] .work .service .icon{width:38px;height:38px;border-radius:12px}body[data-page=staff] .work .service strong{font-size:13px}body[data-page=staff] .work .service span,body[data-page=staff] .work .service small{font-size:10px}body[data-page=staff] .work .service:after{right:7px;top:11px}}
+</style><style>
+.staff-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.staff-queue-head h2{margin:0;font-size:clamp(18px,2vw,23px)}
+.staff-queue-count{display:inline-flex;background:#fff0cd;color:#854d0e;border:1px solid #eed69b;border-radius:999px;padding:5px 11px;font-weight:850;font-size:.95rem;white-space:nowrap}
+.staff-queue-list{display:grid;gap:7px;max-height:clamp(220px,44vh,480px);overflow:auto;overscroll-behavior:contain;padding:2px 4px 3px 0}
+.staff-queue-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #dde3ef;border-radius:12px;padding:10px 13px;background:#f6f8fd;color:#19294b}
+.staff-queue-row.ref{background:linear-gradient(130deg,#fff6dc,#ffedb8);border-color:#e7c16b;color:#854d0e}
+.staff-queue-row>div{min-width:0}.staff-qnum{display:block;font-size:1.3rem;line-height:1.15;font-weight:900;letter-spacing:.02em}.staff-queue-row small{display:block;margin-top:3px;font-size:.77rem;color:#4b5c77}.staff-queue-row.ref small{color:#854d0e}
+.staff-qbadge{flex-shrink:0;font-size:.72rem;font-weight:800;padding:5px 8px;border-radius:999px;background:#e3e9f4;color:#33456b}.staff-queue-row.ref .staff-qbadge{background:#f6d77a;color:#71410b}
+.staff-queue-empty{padding:24px 10px;text-align:center;background:#f6f8fd;border:1px dashed #cdd6e5;border-radius:12px;color:#52617b}
+.staff-next{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1f4fa;border:1px solid #dce3ef;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#263853}.staff-next.ref{background:#fff1ce;color:#854d0e;border-color:#e9cc81}.staff-next b{font-size:1.1rem}.staff-next small{font-size:.75rem}
+@media(max-width:480px){.staff-queue-row{padding:9px}.staff-qbadge{font-size:.68rem}.staff-queue-list{max-height:320px}}
 </style></head>
   <body data-page="staff">
     <header>
@@ -1026,7 +1037,7 @@ function check(ok, msg) {
 }
 function validate(c) {
   check(
-    ["auto", "open", "closed"].includes(c.mode) &&
+    ["auto", "open", "closed", "hold"].includes(c.mode) &&
       [c.start, c.end].every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) &&
       c.start < c.end &&
       /^[0-6]{1,7}$/.test(c.days),
@@ -1063,17 +1074,33 @@ function validate(c) {
 function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
-function opened(c, t) {
-  let d = new Date(t + 28800000),
-    h = d.toISOString().slice(11, 16);
-  return (
-    c.mode === "open" ||
-    (c.mode === "auto" &&
-      c.days.includes(String(d.getUTCDay())) &&
-      h >= c.start &&
-      h < c.end)
-  );
+function effectiveMode_(c,t){
+ if(!c)return "closed";
+ if(c.mode!=="hold")return c.mode;
+ return Number.isFinite(c.resumeAt)&&t>=c.resumeAt?"auto":"closed";
 }
+function nextDailyStart_(c,t){
+ const date=new Date(t+28800000);
+ const [h,m]=String(c.start).split(":").map(Number);
+ if(!Number.isFinite(h)||!Number.isFinite(m))return null;
+ for(let i=0;i<=7;i++){
+  const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+i,h,m));
+  const next=d.getTime()-28800000;
+  if(String(c.days).includes(String(d.getUTCDay()))&&next>t)return next;
+ }
+ return null;
+}
+function operatingState_(c,t){
+ if(!c)return "closed";
+ const mode=effectiveMode_(c,t);
+ if(mode==="open")return "open";
+ const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
+ if(mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
+ if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
+ return "open";
+}
+function opened(c,t){return operatingState_(c,t)==="open";}
 function empty() {
   return { tickets: {}, calls: [], paused: {}, requests: {}, seq: 0 };
 }
@@ -1083,7 +1110,7 @@ function applyEvent(s, e) {
   if (e.ticket) s.tickets[e.no] = e.ticket;
   if (e.child) s.tickets[e.child.no] = e.child;
   if (e.op === "pause") s.paused[e.d] = e.pause;
-  if (["next", "recall", "manual"].includes(e.op)) {
+  if (["next", "recall", "manual", "reopen"].includes(e.op)) {
     s.calls.push({ seq:e.seq,no:e.no,d:e.d,k:e.ticket?.k||e.no[0],time:e.time });
     if (s.calls.length > 100) s.calls.shift();
   }
@@ -1147,7 +1174,17 @@ function mutate(s, c, p, t, actor) {
     return e;
   }
   check(!s.paused[d], "Buka kaunter dahulu.");
-  if (op === "next" || op === "manual") {
+  if (op === "reopen") {
+    check(!a, "Selesaikan urusan aktif dahulu.");
+    x = s.tickets[p.no];
+    check(x && x.status === "done" && x.d === d && keys.includes(x.k),
+      "Tiket selesai tidak layak dipulihkan di kaunter ini.");
+    check(Number.isFinite(p.expectedEnd) && x.end === p.expectedEnd,
+      "Rekod tiket telah berubah. Semak semula.");
+    x = {...x, status:"called", d, called:t, officer:actor, callSeq:seq};
+    delete x.end;
+    e.reopenedFromEnd=p.expectedEnd;
+  } else if (op === "next" || op === "manual") {
     check(!a, "Masih ada urusan aktif.");
     x = op === "next" ? waiting(s, keys)[0] : s.tickets[p.no];
     check(
@@ -3748,6 +3785,7 @@ async function run(op = "read", extra = {}) {
     lastViewId=p.id;lastViewToken=token;
     v = r;
     if (writing) $("alert").hidden = true;
+    if(op==="reopen")notify("Tiket "+p.no+" diaktifkan dan dipanggil semula.",true);
     if (op === "transfer") {
       let to = r.rows.find((x) => x.no === p.current)?.to;
       if (to) notify("Nombor rujukan · " + to, true); else notify("Nombor "+p.current+" kekal · "+names[p.k]+" · Keutamaan rujukan",true);
@@ -3931,6 +3969,56 @@ function selectService(k){
  box.innerHTML='<h2>'+esc(names[k])+'</h2><p>Pilih kaunter petugas</p>'+ds.map(n=>btn("Kaunter "+pad(n),"deskGo"+n,"primary")).join("")+btn("Tutup","closeDeskPicker");
  document.body.appendChild(box);box.addEventListener("cancel",()=>box.remove());box.showModal();
 }
+function staffQueuePanel(w){
+ const waitingCount=w.length;
+ const html=w.map((x,i)=>{
+  const priority=!!(x.priority||x.from);
+  const origin=x.fromService?names[x.fromService]||x.fromService:x.from?(names[String(x.from)[0]]||"Urusan terdahulu"):"";
+  return '<div class="staff-queue-row'+(priority?' ref':'')+'"><div><strong class="staff-qnum">'+esc(x.no)+(priority?' ★':'')+'</strong><small>'+esc(priority?(origin?"Rujukan "+origin:"Keutamaan rujukan"):"Giliran biasa")+'</small></div><span class="staff-qbadge">'+(i===0?"Seterusnya":priority?"Rujukan":"Menunggu")+'</span></div>';
+ }).join("");
+ return '<div class="staff-queue-head"><h2>Sedang menunggu</h2><span class="staff-queue-count">'+waitingCount+' pemohon</span></div><div id="staffQueueList" class="staff-queue-list" tabindex="0" aria-label="Senarai giliran menunggu">'+(html||'<div class="staff-queue-empty">Tiada pemohon sedang menunggu.</div>')+'</div>';
+}
+function staffNextPanel(w){
+ const x=w[0],priority=!!(x&&(x.priority||x.from));
+ return '<div class="staff-next'+(priority?' ref':'')+'"><small>SETERUSNYA'+(priority?' · KEUTAMAAN RUJUKAN':'')+'</small><b>'+esc(x?.no||"—")+(priority?' ★':'')+'</b></div>';
+}
+function completedToday(){
+  return (v?.rows||[]).filter(x=>x.status==="done"&&x.d===d&&v.c.desks[d-1]?.includes(x.k)&&Number.isFinite(x.end)).sort((a,b)=>b.end-a.end);
+}
+function completedPanel(a,paused){
+ const done=completedToday();
+ return '<hr><h3>Urusan selesai hari ini · '+done.length+'</h3>'+
+  (done.length?'<p>Terlanjur tekan Selesai? Pulihkan tiket asal untuk panggilan atau pindahan.</p>'+
+   (a||paused?'<small>Selesaikan urusan aktif dan pastikan kaunter dibuka dahulu.</small>':btn("Panggil semula urusan selesai","openCompleted")):
+   '<p>Tiada urusan selesai di kaunter ini.</p>');
+}
+function openCompleted(){
+ if(busy||!v?.rows||v.paused[d]||v.rows.some(x=>x.status==="called"&&x.d===d))return notify("Pastikan kaunter tersedia dahulu.");
+ const rows=completedToday(),desk=d,date=v.date;
+ if(!rows.length)return notify("Tiada urusan selesai.");
+ $("completedPicker")?.remove();
+ const dialog=document.createElement("dialog");
+ dialog.id="completedPicker";dialog.className="paper";
+ dialog.innerHTML='<h2>Urusan selesai · Kaunter '+pad(desk)+'</h2><p>Pilih tiket untuk diaktifkan dan dipanggil semula.</p><label>Cari nombor tiket<input id="completedSearch" type="search" placeholder="Contoh B049" autocomplete="off"></label><label>Nombor giliran<select id="completedSelect"></select></label><div class="actions"><button type="button" class="primary" id="completedCall">Panggil semula</button><button type="button" id="completedClose">Batal</button></div>';
+ document.body.appendChild(dialog);
+ const select=dialog.querySelector("#completedSelect"),search=dialog.querySelector("#completedSearch"),call=dialog.querySelector("#completedCall");
+ const filter=()=>{const q=search.value.trim().toUpperCase();const list=rows.filter(x=>x.no.includes(q));select.innerHTML=opts(list.map(x=>[x.no,x.no+" · "+names[x.k]+" · "+clock(x.end)]),select.value);call.disabled=!list.length;};
+ search.addEventListener("input",filter);
+ filter();
+ const close=()=>{dialog.close();dialog.remove();};
+ dialog.querySelector("#completedClose").addEventListener("click",close);
+ dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+ call.addEventListener("click",()=>{
+  const x=rows.find(r=>r.no===select.value);
+  if(!x||busy)return;
+  if(d!==desk||v.date!==date||v.paused[desk]||v.rows.some(r=>r.status==="called"&&r.d===desk)){
+   close();return notify("Status kaunter berubah. Semak semula.");
+  }
+  if(!confirm("Aktifkan dan panggil semula "+x.no+" ke Kaunter "+pad(desk)+"?"))return;
+  close();run("reopen",{no:x.no,expectedEnd:x.end,d:desk,date,current:""});
+ });
+ dialog.showModal();
+}
 function staff() {
   if (!v.c.desks[d - 1]) d = 1;
   let a = v.rows.find((x) => x.d === d && x.status === "called"),
@@ -3941,8 +4029,8 @@ function staff() {
     '<div class="center number">' +
     (a ? a.no : paused ? "Rehat" : "—") +
     '</div><h3 class="center">' +
-    (a ? names[a.k] : "Seterusnya · " + (w[0]?.no || "—") + ((w[0]?.priority||w[0]?.from) ? " · KEUTAMAAN RUJUKAN" : "")) +
-    "</h3>" +
+    (a ? names[a.k] : paused ? "Kaunter rehat" : "Tiada urusan aktif") +
+    "</h3>" + staffNextPanel(w) +
     (a
       ? btn("Selesai", "done", "primary") +
         btn("Panggil semula", "recall") +
@@ -3956,14 +4044,7 @@ function staff() {
         (paused
           ? ""
           : btn("Panggil manual", "manual") + btn("Rehat", "pause"))) +
-    '</div><div class="paper"><h2>Menunggu · ' +
-    w.length +
-    "</h2><p>" +
-    w
-      .slice(0, 12)
-      .map((x) => esc(x.no)+((x.priority||x.from)?" ★":""))
-      .join(" ・ ") +
-    "</p><hr><h3>Urusan &amp; kaunter</h3>" +
+    '</div><div class="paper">'+staffQueuePanel(w)+completedPanel(a,paused)+'<hr><h3>Urusan &amp; kaunter</h3>' +
     counterCards() +
     "</div></section>"
   );
@@ -4381,8 +4462,10 @@ function render() {
     $("report").innerHTML = report();
     return;
   }
+  const oldList=$("staffQueueList"),oldScroll=oldList?.scrollTop||0,oldHeading=$("counterHeading")?.textContent;
   $("main").innerHTML =
     page === "admin" ? admin() : page === "staff" ? staff() : applicant();
+  const newList=$("staffQueueList");if(newList&&oldHeading===$("counterHeading")?.textContent)newList.scrollTop=oldScroll;
 }
 function download() {
   let book = XLSX.utils.book_new();
@@ -4423,6 +4506,13 @@ document.addEventListener("click", (ev) => {
   if(/^go[ABCD]$/.test(a)){selectService(a.slice(-1));return}
   if(/^deskGo[0-9]+$/.test(a)){selectDesk(+a.slice(6));return}
   if(a==="closeDeskPicker"){$("deskPicker")?.remove();return}
+  if(a==="openCompleted"){openCompleted();return}
+  if(a==="done"){
+    if(busy)return notify("Sedang menyemak data. Cuba sebentar lagi.");
+    const x=v?.rows?.find(r=>r.d===d&&r.status==="called");
+    if(x&&confirm("Sahkan urusan "+x.no+" telah benar-benar selesai? Pilih Batal jika ingin pindahkan ke urusan lain."))run("done",{current:x.no,d,date:v.date});
+    return;
+  }
   if(a==="accounts"){manage();return}
   if(a==="cancelActivation"){login();return}
   if (a === "sound") {
