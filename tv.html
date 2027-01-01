@@ -1110,7 +1110,7 @@ function check(ok, msg) {
 }
 function validate(c) {
   check(
-    ["auto", "open", "closed"].includes(c.mode) &&
+    ["auto", "open", "closed", "hold"].includes(c.mode) &&
       [c.start, c.end].every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) &&
       c.start < c.end &&
       /^[0-6]{1,7}$/.test(c.days),
@@ -1147,16 +1147,51 @@ function validate(c) {
 function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
+// V35: temporary closure expires without an extra write or scheduled job.
+function effectiveMode_(c,t){
+ if(!c)return "closed";
+ if(c.mode!=="hold")return c.mode;
+ return Number.isFinite(c.resumeAt)&&t>=c.resumeAt?"auto":"closed";
+}
+function nextDailyStart_(c,t){
+ const date=new Date(t+28800000);
+ const [h,m]=String(c.start).split(":").map(Number);
+ if(!Number.isFinite(h)||!Number.isFinite(m))return null;
+ for(let i=0;i<=7;i++){
+  const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+i,h,m));
+  const next=d.getTime()-28800000;
+  if(String(c.days).includes(String(d.getUTCDay()))&&next>t)return next;
+ }
+ return null;
+}
 function operatingState_(c,t){
  if(!c)return "closed";
- if(c.mode==="open")return "open";
+ const mode=effectiveMode_(c,t);
+ if(mode==="open")return "open";
  const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
- if(c.mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ if(mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
  const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
  if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
  return "open";
 }
 function opened(c,t){return operatingState_(c,t)==="open";}
+// Paparan peralihan selepas tamat rehat; tiada transaksi atau write tambahan.
+function openingJustStarted(c,t){
+ if(!c||effectiveMode_(c,t)!=="auto"||operatingState_(c,t)!=="open")return false;
+ const d=new Date(t+28800000),[h,m]=String(c.start).split(":").map(Number);
+ const elapsed=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()-(h*3600+m*60);
+ return elapsed>=0&&elapsed<120;
+}
+function breakJustEnded(c,t){
+ if(!c||effectiveMode_(c,t)!=="auto"||operatingState_(c,t)!=="open")return false;
+ const d=new Date(t+28800000),w=d.getUTCDay(),p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
+ if(!p||c[p+"Mode"]!=="on")return false;
+ const end=c[p+"End"];if(!/^\d{2}:\d{2}$/.test(String(end)))return false;
+ const [h,m]=end.split(":").map(Number);
+ const seconds=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()-(h*3600+m*60);
+ return seconds>=0&&seconds<120;
+}
+
 function empty() {
   return { tickets: {}, calls: [], paused: {}, requests: {}, seq: 0 };
 }
@@ -3755,7 +3790,8 @@ function login() {
     (demo ? "Masuk demo" : "Log masuk") +
     "</button></form></section>";
 }
-let tvNetworkFailures=0;
+let tvNetworkFailures=0,q33TVOffset=0;
+function q33TVNow(){return Date.now()+q33TVOffset;}
 let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
 async function run(op = "read", extra = {}) {
   if (secure && !token && op !== "login") {
@@ -3790,6 +3826,7 @@ async function run(op = "read", extra = {}) {
       ...extra,
     };
     let r = await api(p);
+    if(!r.error&&Number.isFinite(r.time)&&!String(r.rev||"").startsWith("fb:"))q33TVOffset=r.time-Date.now();
     if(r.activation){activateForm();return}
     if(r.activated){login();notify("Akaun PKPJ diaktifkan. Log masuk dengan kata laluan baharu.");return}
     if(r.c && /^sila sediakan dokumen anda sebelum ke kaunter[.]?$/i.test(r.c.notice.trim()))r.c.notice=""
@@ -3825,6 +3862,7 @@ async function run(op = "read", extra = {}) {
     fastFailures=0;
     if(r.same&&v){
       v={...v,...r};
+      if(v.c&&Number.isFinite(r.time)){v.state=operatingState_(v.c,r.time);v.open=v.state==="open";}
       if($("alert").dataset.offline){$("alert").hidden=true;delete $("alert").dataset.offline;}
       tvNetworkFailures=0;tv();
       return;
@@ -4609,7 +4647,7 @@ function tv() {
   const welcome="SELAMAT DATANG KE PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR (PKPJ)";
   const notice=(v.c.notice||"").trim();
   const isWelcome=[welcome,"SELAMAT DATANG KE PKPJ"].includes(notice.toUpperCase().replace(/[.!]+$/,""));
-  const announcement=welcome+(v.state==="break"?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN DIHENTIKAN SEMENTARA WAKTU DAN AKAN DISAMBUNG SELEPAS WAKTU REHAT. TERIMA KASIH.":v.open===false?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN TELAH DITUTUP. TERIMA KASIH":"")+(notice&&!isWelcome?"   •   "+notice:"");
+  const announcement=welcome+(v.state==="break"?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN DIHENTIKAN SEMENTARA WAKTU DAN AKAN DISAMBUNG SELEPAS WAKTU REHAT. TERIMA KASIH.":v.open===false?"   •   HARAP MAAF, PENGAMBILAN NOMBOR GILIRAN TELAH DITUTUP. TERIMA KASIH":!tvNetworkFailures&&breakJustEnded(v.c,v.time)?"   •   WAKTU REHAT TELAH TAMAT. PENGAMBILAN NOMBOR GILIRAN DIBUKA SEMULA. TERIMA KASIH.":!tvNetworkFailures&&openingJustStarted(v.c,v.time)?"   •   WAKTU OPERASI TELAH BERMULA. PENGAMBILAN NOMBOR GILIRAN DIBUKA. TERIMA KASIH.":"")+(notice&&!isWelcome?"   •   "+notice:"");
   if(footer.textContent!==announcement)footer.innerHTML="<span>"+esc(announcement)+"</span>";
 }
 function render() {
@@ -4769,24 +4807,24 @@ if(!demo&&window.QMS31?.enabled)QMS31.watch(["qmsPublic","live"],m=>{
 },()=>{q31TVOnline=false;q31TVMirror=null;});
 async function pollTV(){
  const m=q31TVMirror,now=Date.now();
- const today=new Date(now+28800000).toISOString().slice(0,10);
+ const today=new Date(q33TVNow()+28800000).toISOString().slice(0,10);
  const healthy=q31TVOnline&&m&&m.date===today;
  const key=m?m.date+":"+m.seq+":"+m.time:"";
  try{
  // Check Sheets every 15s for counts (issue batch) and fail back immediately if mirror stalls.
- if(!healthy||!v||now-q31TVLastGas>=60000){
+ if(!healthy||!v||now-q31TVLastGas>=60000||(v.c&&operatingState_(v.c,q33TVNow())!==v.state&&now-q31TVLastGas>=5000)){
     q31TVLastGas=now;await run();if(!tvNetworkFailures&&v)q31TVDataTime=v.time||q31TVDataTime;
  }else if(key!==q31TVSeen&&m.time>=q31TVDataTime){
     q31TVSeen=key;
     const x=m.payload;
     if(x.c&&x.counts&&Array.isArray(x.calls)){
-      const t=Date.now();
+      const t=q33TVNow();
       q31TVOverride={...x,rev:"fb:"+key,time:t,open:opened(x.c,t),state:operatingState_(x.c,t)};
       await run();q31TVDataTime=m.time;q31TVOverride=null;
     }
  }else if(v){
     // Keep schedule and on-screen clock ticking even when no events arrive.
-    const t=Date.now();v={...v,time:t,open:opened(v.c,t),state:operatingState_(v.c,t)};tv();
+    const t=q33TVNow();v={...v,time:t,open:opened(v.c,t),state:operatingState_(v.c,t)};tv();
  }
  }catch(e){q31TVOverride=null;q31TVOnline=false;q31TVLastGas=0;console.warn("Mirror TV fallback",e);}
  const base=demo?1200:healthy?700:7000;
