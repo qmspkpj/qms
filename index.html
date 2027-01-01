@@ -1115,7 +1115,7 @@ function applyEvent(s, e) {
   if (e.child) s.tickets[e.child.no] = e.child;
   if (e.op === "pause") s.paused[e.d] = e.pause;
   if (["next", "recall", "manual"].includes(e.op)) {
-    s.calls.push({ seq: e.seq, no: e.no, d: e.d, time: e.time });
+    s.calls.push({ seq:e.seq,no:e.no,d:e.d,k:e.ticket?.k||e.no[0],time:e.time });
     if (s.calls.length > 100) s.calls.shift();
   }
 }
@@ -1124,10 +1124,11 @@ function active(s, d) {
     (x) => x.d === d && x.status === "called",
   );
 }
+function queuePriority(a,b){return Number(!!(b.priority||b.from))-Number(!!(a.priority||a.from))||((a.transferOrder||a.order)-(b.transferOrder||b.order));}
 function waiting(s, keys) {
   return Object.values(s.tickets)
     .filter((x) => x.status === "wait" && keys.includes(x.k))
-    .sort((a, b) => a.order - b.order);
+    .sort(queuePriority);
 }
 function validId(a) {
   return typeof a === "string" && /^[a-zA-Z0-9-]{24,80}$/.test(a);
@@ -1148,7 +1149,7 @@ function mutate(s, c, p, t, actor) {
       (actor && p.op === "issue" && p.internalTransfer) || opened(c, t),
       "Pengambilan nombor ditutup.",
     );
-    let n = Object.values(s.tickets).filter((x) => x.k === k).length + 1;
+    let max=0;for(const no of Object.keys(s.tickets))if(no[0]===k)max=Math.max(max,Number(no.slice(1))||0);let n=max+1;
     check(n <= 9999 && (!c.limit || n <= c.limit), "Had harian telah dicapai.");
     e.no = k + String(n).padStart(3, "0");
     e.ticket = {
@@ -1189,17 +1190,10 @@ function mutate(s, c, p, t, actor) {
     x = { ...a };
     if (op === "transfer") {
       check(codes.includes(k) && k !== x.k, "Pilih urusan lain.");
-      let b = mutate(
-        s,
-        c,
-        { ...p, op: "issue", internalTransfer: true, id: p.newId },
-        t,
-        actor,
-      );
-      check(b, "Rujukan berulang.");
-      x.to = b.no;
-      x.status = "done";
-      e.child = { ...b.ticket, from: x.no };
+      e.fromService=x.k;e.toService=k;e.fromDesk=d;
+      x={...x,k,status:"wait",d:0,priority:true,transferOrder:seq,fromService:a.k,transferredAt:t};
+      delete x.called;delete x.end;delete x.officer;delete x.callSeq;
+      e.no=x.no;e.ticket=x;return e;
     } else if (op === "done" || op === "absent") x.status = op;
     else check(op === "recall", "Arahan tidak sah.");
     if (op !== "recall") x.end = t;
@@ -1220,18 +1214,18 @@ function view(s, c, p, t, priv) {
       s.calls
         .slice()
         .reverse()
-        .find((x) => x.no[0] === k)?.no || "—";
+        .find((x) => (x.k||x.no[0]) === k)?.no || "—";
   }
   let x = validId(p.id) && rows.find((x) => x.id === p.id);
   while (x && x.to) x = s.tickets[x.to];
   let mine = x
     ? {
-        no: x.no,
+        no: x.no,k:x.k,priority:!!(x.priority||x.from),fromService:x.fromService,
         status: x.status,
         d: x.d,
         from: x.from,
         callSeq:x.callSeq||0,calledAt:x.called||0,
-        ahead: queue.filter((y) => y.k === x.k && y.order < x.order).length,
+        ahead: queue.filter((y) => y.k === x.k && queuePriority(y,x)<0).length,
       }
     : null;
   let v = {
@@ -3795,7 +3789,7 @@ async function run(op = "read", extra = {}) {
     if (writing) $("alert").hidden = true;
     if (op === "transfer") {
       let to = r.rows.find((x) => x.no === p.current)?.to;
-      if (to) notify("Nombor baharu untuk pemohon · " + to, true);
+      if (to) notify("Nombor rujukan · " + to, true); else notify("Nombor "+p.current+" kekal · "+names[p.k]+" · Keutamaan rujukan",true);
     }
     if (writing) {
       dialog = "";
@@ -3972,7 +3966,7 @@ function observeApplicantCall(){
  const el=callDialog();activePopupKey=key;
  if(memoGet("ack")!==key){
    el.innerHTML='<div class="call-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div>'+
-    '<h2 id="callHeading">NOMBOR ANDA DIPANGGIL!</h2><p class="call-service">'+esc(names[x.no[0]]||"Urusan")+'</p><div class="call-no">'+esc(x.no)+'</div>'+
+    '<h2 id="callHeading">NOMBOR ANDA DIPANGGIL!</h2><p class="call-service">'+esc(names[x.k||x.no[0]]||"Urusan")+'</p><div class="call-no">'+esc(x.no)+'</div>'+
     '<div class="call-desk">SILA KE KAUNTER<strong>'+esc(pad(x.d))+'</strong></div><p>Sila hadir ke kaunter yang dinyatakan.</p><button type="button" id="callAck">BAIK, SAYA FAHAM</button>'+
     '<div class="quiet">Pastikan halaman ini kekal terbuka.</div>';
    el.querySelector("#callAck").addEventListener("click",ackApplicantCall);
@@ -4025,11 +4019,11 @@ function applicant() {
   const x=v.mine;
   if(x){
     const active=x.status==="called", waiting=x.status==="wait", finished=["absent","done"].includes(x.status);
-    return '<section class="ticket paper narrow '+(active?"live":"")+'"><div class="eyebrow">'+esc(names[x.no[0]])+'</div>'+
-      (x.from?'<p>Dipindahkan daripada '+esc(x.from)+'</p>':'')+
+    return '<section class="ticket paper narrow '+(active?"live":"")+'"><div class="eyebrow">'+esc(names[x.k||x.no[0]])+'</div>'+
+      (x.priority?'<p>★ Keutamaan rujukan'+(x.fromService?" · Daripada "+esc(names[x.fromService]||x.fromService):"") + "</p>":x.from?'<p>Dipindahkan daripada '+esc(x.from)+'</p>':'')+
       '<div class="number">'+esc(x.no)+'</div>'+
       (active?'<div class="call-counter"><span>SILA KE KAUNTER</span><strong>'+esc(pad(x.d))+'</strong></div><p>Nombor anda telah dipanggil.</p>':'<h2>'+esc(statusLabel[x.status]||x.status)+'</h2>')+
-      (waiting?'<div class="metrics"><div><strong>'+esc(x.ahead)+'</strong>Giliran di hadapan</div><div><strong>'+esc(v.latest[x.no[0]])+'</strong>Panggilan terkini</div></div><p>'+
+      (waiting?'<div class="metrics"><div><strong>'+esc(x.ahead)+'</strong>Giliran di hadapan</div><div><strong>'+esc(v.latest[x.k||x.no[0]])+'</strong>Panggilan terkini</div></div><p>'+
         (x.ahead===0?"Anda seterusnya. Sila bersedia.":x.ahead<=3?"Giliran anda semakin hampir.":"Pastikan halaman ini kekal terbuka.")+'</p>':'')+
       '<hr><small>Kemas kini terakhir · '+clock(v.time)+'</small>'+
       (finished?btn("Urusan baharu","reset"):'<div class="notice-controls">'+btn((ctx?.state==="running"?"Uji bunyi · ":"Aktifkan bunyi · ")+notifyBrowserSetting(),"appNotice")+btn("Semak semula","refresh")+'<p class="call-hint">Panggilan dikesan semasa laman masih boleh berjalan. Bunyi bergantung pada tetapan telefon.</p></div>')+'</section>';
@@ -4407,7 +4401,7 @@ async function play() {
 function highlight(x) {
   $("focus").innerHTML =
     '<div class="eyebrow">' +
-    (x ? (x.test ? "Ujian audio" : names[x.no[0]]) : "Selamat datang") +
+    (x ? (x.test ? "Ujian audio" : names[x.k||x.no[0]]) : "Selamat datang") +
     '</div><div class="number">' +
     (x?.no || "—") +
     "</div><h1>Kaunter " +
@@ -4461,7 +4455,7 @@ function tv() {
           '<div class="line"><b>' +
           x.no +
           "</b><span>" +
-          names[x.no[0]] +
+          names[x.k||x.no[0]] +
           "</span><b>Kaunter " +
           pad(x.d) +
           "</b></div>",
