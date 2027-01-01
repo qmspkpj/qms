@@ -1043,7 +1043,7 @@ function check(ok, msg) {
 }
 function validate(c) {
   check(
-    ["auto", "open", "closed"].includes(c.mode) &&
+    ["auto", "open", "closed", "hold"].includes(c.mode) &&
       [c.start, c.end].every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) &&
       c.start < c.end &&
       /^[0-6]{1,7}$/.test(c.days),
@@ -1081,17 +1081,49 @@ function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
 const breakDefaults={breakMonThuMode:"off",breakMonThuStart:"13:00",breakMonThuEnd:"14:00",breakFriMode:"off",breakFriStart:"12:15",breakFriEnd:"14:45"};
+// V35: temporary closure expires without an extra write or scheduled job.
+function effectiveMode_(c,t){
+ if(!c)return "closed";
+ if(c.mode!=="hold")return c.mode;
+ return Number.isFinite(c.resumeAt)&&t>=c.resumeAt?"auto":"closed";
+}
+function nextDailyStart_(c,t){
+ const date=new Date(t+28800000);
+ const [h,m]=String(c.start).split(":").map(Number);
+ if(!Number.isFinite(h)||!Number.isFinite(m))return null;
+ for(let i=0;i<=7;i++){
+  const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+i,h,m));
+  const next=d.getTime()-28800000;
+  if(String(c.days).includes(String(d.getUTCDay()))&&next>t)return next;
+ }
+ return null;
+}
 function operatingState_(c,t){
  if(!c)return "closed";
- if(c.mode==="open")return "open";
+ const mode=effectiveMode_(c,t);
+ if(mode==="open")return "open";
  const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
- if(c.mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ if(mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
  const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
  if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
  return "open";
 }
 function opened(c,t){return operatingState_(c,t)==="open";}
 function closedMessage_(c,t){return operatingState_(c,t)==="break"?"Kaunter sedang REHAT. Pengambilan nombor disambung selepas waktu rehat.":"Kaunter telah ditutup. Pengambilan nombor giliran telah tamat.";}
+function normalizeHold_(c,old,t,arm=false){
+ const next={...c};delete next.resumeAt;
+ if(next.mode!=="hold")return next;
+ // An expired hold shown in a stale form must not silently re-arm.
+ if(old?.mode==="hold"&&Number.isFinite(old.resumeAt)){
+  if(old.resumeAt<=t&&!arm){next.mode="auto";return next;}
+  if(old.resumeAt>t&&old.start===next.start&&old.days===next.days&&!arm){
+   next.resumeAt=old.resumeAt;return next;
+  }
+ }
+ const resumeAt=nextDailyStart_(next,t);
+ check(Number.isFinite(resumeAt),"Tiada hari operasi seterusnya. Semak jadual.");
+ next.resumeAt=resumeAt;return next;
+}
 function normalizeBreaks_(c,old){
  const b={...breakDefaults};
  for(const k of Object.keys(b))b[k]=c[k]??old?.[k]??b[k];
@@ -3890,7 +3922,7 @@ function local(p) {
     };
   let role = page === "admin" ? "admin" : "staff";
   if (p.op === "save") {
-    c = validate(p.c);
+    c = normalizeHold_(normalizeBreaks_(validate(p.c),c),c,t,p.armHold===true);
     localStorage.setItem(ns + "cfg", JSON.stringify(c));
   } else if (!["login", "logout", "read"].includes(p.op)) {
     let e = mutate(s, c, p, t, secure ? "demo" : "");
@@ -4466,7 +4498,7 @@ const menuItems=[
  ["operation","◷","Waktu operasi","Jadual buka dan tutup"],
  ["break","☕","Waktu rehat","Isnin–Khamis dan Jumaat"],
  ["counters","▦","Pengurusan kaunter","Tetapkan urusan dan nombor kaunter"],
- ["active","▤","Senarai giliran aktif","Menunggu dan sedang dilayan"],
+ ["active","▤","Senarai menunggu & tiket","Semak giliran dan cetak tiket"],
  ["report","▥","Laporan harian","Statistik, Excel dan PDF"],
  ["accounts","♟","Pengurusan akaun","ID dan kata laluan"],
  ["links","🔗","Pautan sistem","Buka dan salin semua portal"],
@@ -4474,12 +4506,33 @@ const menuItems=[
  ["security","⌖","Keselamatan QR","Dynamic QR dan lokasi"],
  ["media","♫","Hebahan & audio","Video, teks dan suara"]
 ];
-let qactiveQuery="",qactiveService="",qactiveStatus="";
+let qactiveQuery="",qactiveService="",qactiveStatus="wait";
 function qactiveRows(){
  return (v?.rows||[]).filter(r=>r.status==="wait"||r.status==="called");
 }
 function qactivePanel(){
  return '<div class="qactive-filters"><label>Cari nombor tiket<input id="qactive-query" type="search" autocomplete="off" placeholder="Contoh A025" value="'+esc(qactiveQuery)+'"></label><label>Urusan<select id="qactive-service">'+opts([["","Semua urusan"],...codes.map(k=>[k,names[k]])],qactiveService)+'</select></label><label>Status<select id="qactive-status">'+opts([["","Semua aktif"],["wait","Menunggu"],["called","Sedang dilayan"]],qactiveStatus)+'</select></label></div><div id="qactive-list">'+qactiveContent()+'</div>';
+}
+function q35Time(t){return Number.isFinite(t)?new Date(t).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";}
+function q35ScheduleInfo(c,t){
+ const mode=effectiveMode_(c,t),state=operatingState_(c,t);
+ if(c.mode==="hold"&&mode==="closed"&&Number.isFinite(c.resumeAt))return "Ditutup sementara. Jadual automatik kembali pada "+q35Time(c.resumeAt)+".";
+ if(mode==="closed")return "Tutup manual kekal. Pilih mod Ikut jadual atau Tutup sementara untuk mengaktifkan semula jadual.";
+ if(mode==="open")return "Sentiasa buka; waktu tutup dan rehat tidak berkuat kuasa.";
+ if(state==="break"){
+  const d=new Date(t+28800000),p=d.getUTCDay()===5?"breakFri":"breakMonThu";
+  return "Pengambilan disambung selepas waktu rehat: "+c[p+"End"]+".";
+ }
+ if(state==="closed")return "Buka automatik pada "+q35Time(nextDailyStart_(c,t))+".";
+ return "Pengambilan dibuka. Ditutup automatik pada "+c.end+".";
+}
+function q35Preview(){
+ if(!$("mode")||!$("q35modeInfo"))return;
+ const c={...v.c,mode:$("mode").value,start:$("start").value,end:$("end").value,days:$("days").value};
+ if(c.mode==="hold"&&($("mode").dataset.arm==="1"||v.c.mode!=="hold"||v.c.resumeAt<=v.time||c.start!==v.c.start||c.days!==v.c.days)){
+  c.resumeAt=nextDailyStart_(c,v.time);
+ }
+ $("q35modeInfo").textContent=q35ScheduleInfo(c,v.time);
 }
 function qactiveBreak(){
  const c={...breakDefaults,...v.c};
@@ -4487,7 +4540,7 @@ function qactiveBreak(){
  const fmt=t=>{const [h,m]=String(t).split(":").map(Number);return Number.isFinite(h)&&Number.isFinite(m)?(h%12||12)+":"+String(m).padStart(2,"0")+(h<12?" pagi":h===12?" tengah hari":" petang"):"—";};
  const sched=p=>c[p+"Mode"]==="on"?fmt(c[p+"Start"])+" – "+fmt(c[p+"End"]):"Tidak ditetapkan";
  const paused=c.desks.map((_,i)=>v.paused?.[i+1]?pad(i+1):"").filter(Boolean);
- return '<div class="qactive-break '+(v.state==="break"?"is-rest":"")+'"><strong>'+state+'</strong><small>Isnin–Khamis: '+esc(sched("breakMonThu"))+' · Jumaat: '+esc(sched("breakFri"))+'</small><small>Kaunter rehat manual: '+esc(paused.length?paused.join(", "):"Tiada")+'</small>'+(v.state==="break"?'<small>Pengambilan nombor dihentikan sementara. Tiket sedia ada kekal dalam senarai.</small>':"")+'</div>';
+ return '<div class="qactive-break '+(v.state==="break"?"is-rest":"")+'"><strong>'+state+'</strong><small>'+esc(q35ScheduleInfo(c,v.time))+'</small><small>Isnin–Khamis: '+esc(sched("breakMonThu"))+' · Jumaat: '+esc(sched("breakFri"))+'</small><small>Kaunter rehat manual: '+esc(paused.length?paused.join(", "):"Tiada")+'</small>'+(v.state==="break"?'<small>Pengambilan nombor dihentikan sementara. Tiket sedia ada kekal dalam senarai.</small>':"")+'</div>';
 }
 function qactiveContent(){
  const all=qactiveRows(),w=all.filter(r=>r.status==="wait").length,called=all.length-w;
@@ -4495,9 +4548,27 @@ function qactiveContent(){
  const rows=all.filter(r=>(!qactiveService||r.k===qactiveService)&&(!qactiveStatus||r.status===qactiveStatus)&&(!q||[r.no,r.from].some(n=>String(n||"").toUpperCase().includes(q)))).sort((a,b)=>(a.status==="called"?0:1)-(b.status==="called"?0:1)||(a.status==="called"?(a.d-b.d):queuePriority(a,b)));
  const target=r=>r.status==="called"?"Kaunter "+pad(r.d):"Kaunter layak: "+(v.c.desks.map((ks,i)=>ks.includes(r.k)?pad(i+1):"").filter(Boolean).join(", ")||"—");
  return qactiveBreak()+'<div class="qactive-summary"><div><small>Jumlah aktif</small><strong>'+all.length+'</strong></div><div><small>Menunggu</small><strong>'+w+'</strong></div><div><small>Sedang dilayan</small><strong>'+called+'</strong></div></div><p class="qactive-note">Tarikh '+esc(v.date)+' · '+rows.length+' tiket dipaparkan · Data diterima '+esc(clock(v.time))+'</p>'+
- (rows.length?'<div class="qactive-scroll"><table class="qactive-table"><thead><tr><th>Nombor</th><th>Urusan</th><th>Status</th><th>Kaunter</th><th>Masa tiket</th><th>Asal pindahan</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong class="qactive-no">'+esc(r.no)+'</strong></td><td>'+esc(names[r.k]||r.k)+'</td><td><span class="qactive-pill '+r.status+'">'+(r.status==="called"?"Sedang dilayan":"Menunggu")+'</span></td><td>'+esc(target(r))+'</td><td>'+esc(clock(r.time))+'</td><td>'+(r.priority?"★ "+esc(names[r.fromService]||r.fromService||"Rujukan"):r.from?"★ "+esc(r.from):"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="qactive-empty">'+(all.length?"Tiada tiket sepadan dengan carian.":"Tiada tiket aktif pada masa ini.")+'</div>')+
+ (rows.length?'<div class="qactive-scroll"><table class="qactive-table"><thead><tr><th>Nombor</th><th>Urusan</th><th>Status</th><th>Kaunter</th><th>Masa tiket</th><th>Asal pindahan</th><th>Tindakan</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong class="qactive-no">'+esc(r.no)+'</strong></td><td>'+esc(names[r.k]||r.k)+'</td><td><span class="qactive-pill '+r.status+'">'+(r.status==="called"?"Sedang dilayan":"Menunggu")+'</span></td><td>'+esc(target(r))+'</td><td>'+esc(clock(r.time))+'</td><td>'+(r.priority?"★ "+esc(names[r.fromService]||r.fromService||"Rujukan"):r.from?"★ "+esc(r.from):"—")+'</td><td><button type="button" class="qactive-print" data-ticket-print="'+esc(r.no)+'">Cetak tiket</button></td></tr>').join("")+'</tbody></table></div>':'<div class="qactive-empty">'+(all.length?"Tiada tiket sepadan dengan carian.":"Tiada tiket aktif pada masa ini.")+'</div>')+
  '<p class="qactive-note">★ Rujukan diberi keutamaan mengikut turutan pindahan. Tiket selesai dan tidak hadir tidak termasuk. Tiket menunggu belum ditetapkan kepada kaunter tertentu.</p>';
 }
+function qactivePrint(no){
+ const r=qactiveRows().find(x=>x.no===no);
+ if(!r)return notify("Tiket tidak lagi aktif. Semak senarai terkini.");
+ const win=window.open("","_blank","width=440,height=600");
+ if(!win)return notify("Benarkan pop-up dalam pelayar untuk mencetak tiket.");
+ win.opener=null;
+ const when=new Date(r.time).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",dateStyle:"short",timeStyle:"short"});
+ win.document.open();
+ win.document.write('<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>Tiket '+esc(r.no)+'</title><style>*{box-sizing:border-box}body{margin:0;background:white;color:#111;font-family:Arial,sans-serif;text-align:center}.ticket{max-width:76mm;width:100%;margin:auto;padding:5mm 3mm}h1{font-size:13px;margin:0}h2{font-size:12px;margin:6px 0}.no{font-size:46px;line-height:1.1;font-weight:bold;margin:12px 0}p{font-size:12px;margin:8px 0}button{margin:12px;padding:10px 18px}@media print{button{display:none}@page{margin:4mm}.ticket{padding:2mm 0}}</style></head><body><main class="ticket"><h1>PERBADANAN KEMAJUAN PERUMAHAN NEGERI JOHOR</h1><h2>SISTEM QMS PKPJ</h2><hr><p>'+esc(names[r.k]||r.k)+'</p><div class="no">'+esc(r.no)+'</div><p>'+esc(when)+'</p><p>Sila tunggu sehingga nombor anda dipanggil.</p><p>Terima kasih.</p><hr></main><button type="button" id="printTicket">Cetak tiket</button></body></html>');
+ win.document.close();
+ win.document.getElementById("printTicket").addEventListener("click",()=>win.print());
+ win.focus();
+ win.print();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-ticket-print]");
+ if(b)qactivePrint(b.dataset.ticketPrint);
+});
 function qactivePaint(){
  const box=$("qactive-list");if(box){const y=box.querySelector(".qactive-scroll")?.scrollTop||0;box.innerHTML=qactiveContent();const sc=box.querySelector(".qactive-scroll");if(sc)sc.scrollTop=y;}
  const tile=document.querySelector('[data-menu="active"] small');if(tile)tile.textContent=qactiveRows().length+" tiket aktif · Lihat senarai";
@@ -4535,18 +4606,19 @@ function admin() {
     modal("quota","Penggunaan kuota harian",'<div id="q26detail">'+q26Card(true)+'</div>')+
     modal("links","Pautan sistem",linkPanel())+
     modal("counters","Pengurusan kaunter",counterPanel(c.desks))+
-    modal("active","Senarai giliran aktif",qactivePanel())+
+    modal("active","Senarai menunggu & tiket",qactivePanel())+
     modal("report","Laporan harian",'<section id="report" class="paper">'+report()+'</section>')+
     modal("settings","Tetapan",'<form id="settings" class="paper" novalidate><div data-pane="operation"><label>Mod operasi<select id="mode">' +
     opts(
       [
-        ["auto", "Ikut jadual"],
+        ["auto", "Ikut jadual (buka / tutup automatik)"],
+        ["hold", "Tutup sementara – buka semula ikut jadual"],
         ["open", "Sentiasa buka"],
-        ["closed", "Tutup pengambilan"],
+        ["closed", "Tutup manual (kekal)"],
       ],
-      c.mode,
+      c.mode==="hold"&&effectiveMode_(c,v.time)==="auto"?"auto":c.mode,
     ) +
-    '</select></label><div class="pair">' +
+    '</select></label><p id="q35modeInfo" class="media-hint" role="status">'+esc(q35ScheduleInfo(c,v.time))+'</p><div class="pair">' +
     field("Mula", "start", "time") +
     field("Tutup pengambilan nombor", "end", "time") +
     "</div>" +
@@ -4769,6 +4841,8 @@ function render() {
     const st=document.querySelector(".q25summary span");if(st)st.textContent=v.state==="break"?"REHAT":v.open?"PENGAMBILAN DIBUKA":"PENGAMBILAN DITUTUP";
     $("report").innerHTML = report();
     qactivePaint();
+    if(!dirty&&$("mode")&&v.c.mode==="hold"&&effectiveMode_(v.c,v.time)==="auto"&&$("mode").dataset.arm!=="1")$("mode").value="auto";
+    q35Preview();
     return;
   }
   if (
@@ -4891,6 +4965,8 @@ document.addEventListener("click", (ev) => {
   } else if (a !== "absent" || confirm("Tandakan tidak hadir?")) run(a);
 });
 document.addEventListener("change", (e) => {
+  if(e.target.id==="mode"){e.target.dataset.arm=e.target.value==="hold"?"1":"0";q35Preview();}
+  if(["start","end","days"].includes(e.target.id))q35Preview();
   if (e.target.id === "desk") {
     d = +e.target.value;
     e.target.blur();
@@ -4929,10 +5005,12 @@ document.addEventListener("submit", (e) => {
   const missing=c.desks.indexOf("")
   if(missing!==-1)return notify("Pilih urusan bagi Kaunter "+pad(missing+1)+".")
   for(const k of codes)if(!c.desks.some(d=>d.includes(k)))return notify("Pilih kaunter bagi "+names[k]+".")
-  if(e.target.id==="counters"&&Array.from($("settings").querySelectorAll("input,select")).some(el=>(v.c[el.id]??breakDefaults[el.id])!==c[el.id])&&!confirm("Simpan perubahan kaunter dan tetapan operasi bersama?"))return
+  if(e.target.id==="counters"&&Array.from($("settings").querySelectorAll("input,select")).some(el=>(el.id==="mode"&&v.c.mode==="hold"&&effectiveMode_(v.c,v.time)==="auto"?"auto":v.c[el.id]??breakDefaults[el.id])!==c[el.id])&&!confirm("Simpan perubahan kaunter dan tetapan operasi bersama?"))return
   if(e.target.id==="settings"&&String(v.c.desks)!==String(c.desks)&&!confirm("Simpan tetapan operasi bersama perubahan kaunter?"))return
   try {
-    run("save", { c: normalizeBreaks_(validate(c),v.c) });
+    const armHold=$("mode").dataset.arm==="1";
+    if(armHold&&c.mode==="hold"&&!confirm("Tutup pengambilan sementara sehingga waktu mula operasi seterusnya?"))return;
+    run("save", { c: normalizeBreaks_(validate(c),v.c),armHold });
   } catch (err) {
     notify(err.message);
   }
