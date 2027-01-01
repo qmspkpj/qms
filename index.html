@@ -1055,7 +1055,7 @@ function check(ok, msg) {
 }
 function validate(c) {
   check(
-    ["auto", "open", "closed"].includes(c.mode) &&
+    ["auto", "open", "closed", "hold"].includes(c.mode) &&
       [c.start, c.end].every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) &&
       c.start < c.end &&
       /^[0-6]{1,7}$/.test(c.days),
@@ -1093,16 +1093,51 @@ function day(t) {
   return new Date(t + 28800000).toISOString().slice(0, 10);
 }
 const breakDefaults={breakMonThuMode:"off",breakMonThuStart:"13:00",breakMonThuEnd:"14:00",breakFriMode:"off",breakFriStart:"12:15",breakFriEnd:"14:45"};
+// V35: temporary closure expires without an extra write or scheduled job.
+function effectiveMode_(c,t){
+ if(!c)return "closed";
+ if(c.mode!=="hold")return c.mode;
+ return Number.isFinite(c.resumeAt)&&t>=c.resumeAt?"auto":"closed";
+}
+function nextDailyStart_(c,t){
+ const date=new Date(t+28800000);
+ const [h,m]=String(c.start).split(":").map(Number);
+ if(!Number.isFinite(h)||!Number.isFinite(m))return null;
+ for(let i=0;i<=7;i++){
+  const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+i,h,m));
+  const next=d.getTime()-28800000;
+  if(String(c.days).includes(String(d.getUTCDay()))&&next>t)return next;
+ }
+ return null;
+}
 function operatingState_(c,t){
  if(!c)return "closed";
- if(c.mode==="open")return "open";
+ const mode=effectiveMode_(c,t);
+ if(mode==="open")return "open";
  const d=new Date(t+28800000),w=d.getUTCDay(),h=d.toISOString().slice(11,16);
- if(c.mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
+ if(mode!=="auto"||!String(c.days).includes(String(w))||h<c.start||h>=c.end)return "closed";
  const p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
  if(p&&c[p+"Mode"]==="on"&&h>=c[p+"Start"]&&h<c[p+"End"])return "break";
  return "open";
 }
 function opened(c,t){return operatingState_(c,t)==="open";}
+// Paparan peralihan selepas tamat rehat; tiada transaksi atau write tambahan.
+function openingJustStarted(c,t){
+ if(!c||effectiveMode_(c,t)!=="auto"||operatingState_(c,t)!=="open")return false;
+ const d=new Date(t+28800000),[h,m]=String(c.start).split(":").map(Number);
+ const elapsed=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()-(h*3600+m*60);
+ return elapsed>=0&&elapsed<120;
+}
+function breakJustEnded(c,t){
+ if(!c||effectiveMode_(c,t)!=="auto"||operatingState_(c,t)!=="open")return false;
+ const d=new Date(t+28800000),w=d.getUTCDay(),p=w===5?"breakFri":w>=1&&w<=4?"breakMonThu":"";
+ if(!p||c[p+"Mode"]!=="on")return false;
+ const end=c[p+"End"];if(!/^\d{2}:\d{2}$/.test(String(end)))return false;
+ const [h,m]=end.split(":").map(Number);
+ const seconds=d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()-(h*3600+m*60);
+ return seconds>=0&&seconds<120;
+}
+
 function closedMessage_(c,t){return operatingState_(c,t)==="break"?"Kaunter sedang REHAT. Pengambilan nombor disambung selepas waktu rehat.":"Kaunter telah ditutup. Pengambilan nombor giliran telah tamat.";}
 
 function empty() {
@@ -3706,7 +3741,7 @@ function login() {
     "</button></form></section>";
 }
 let lastViewId="",lastViewToken="",fastFailures=0,fastRenderPending=false;
-let q24Offset=0,q24LastOpen=null;
+let q24Offset=0,q24LastOpen=null,q35ScheduleKey="";
 function q25State(){return operatingState_(v?.c,Date.now()+q24Offset);}
 function q24Open(){return q25State()==="open";}
 
@@ -4007,6 +4042,7 @@ async function q23Issue(k){
  q23Issuing=true;
  try{
   if(!q24Open())throw Error(closedMessage_(v.c,Date.now()+q24Offset));
+  if(v.date!==day(Date.now()+q24Offset)){pollApplicant();throw Error("Sesi harian sedang dikemas kini. Sila cuba semula sebentar lagi.");}
   if(v.c.qrMode==="on"&&!q23Valid())throw Error("QR tamat tempoh. Imbas semula QR di lokasi PKPJ.");
   const extra={k,qrPass:q23Pass};
   if(v.c.geoMode==="on"){notify("Mengesahkan lokasi anda…",true);extra.geo=await locateQ23();}
@@ -4026,11 +4062,11 @@ function applicant() {
       (waiting?'<div class="metrics"><div><strong>'+esc(x.ahead)+'</strong>Giliran di hadapan</div><div><strong>'+esc(v.latest[x.k||x.no[0]])+'</strong>Panggilan terkini</div></div><p>'+
         (x.ahead===0?"Anda seterusnya. Sila bersedia.":x.ahead<=3?"Giliran anda semakin hampir.":"Pastikan halaman ini kekal terbuka.")+'</p>':'')+
       '<hr><small>Kemas kini terakhir · '+clock(v.time)+'</small>'+
-      (finished?btn("Urusan baharu","reset"):'<div class="notice-controls">'+btn((ctx?.state==="running"?"Uji bunyi · ":"Aktifkan bunyi · ")+notifyBrowserSetting(),"appNotice")+btn("Semak semula","refresh")+'<p class="call-hint">Panggilan dikesan semasa laman masih boleh berjalan. Bunyi bergantung pada tetapan telefon.</p></div>')+'</section>';
+      (finished?btn("Urusan baharu","reset")+'<p class="call-hint">Jika petugas perlu memanggil semula nombor ini, kekalkan halaman ini terbuka.</p>':'<div class="notice-controls">'+btn((ctx?.state==="running"?"Uji bunyi · ":"Aktifkan bunyi · ")+notifyBrowserSetting(),"appNotice")+btn("Semak semula","refresh")+'<p class="call-hint">Panggilan dikesan semasa laman masih boleh berjalan. Bunyi bergantung pada tetapan telefon.</p></div>')+'</section>';
   }
   if(!q24Open())return '<section class="paper narrow center q24closed"><div aria-hidden="true" class="closed-symbol">◷</div><h1>'+(q25State()==="break"?"REHAT":"KAUNTER TELAH DITUTUP")+'</h1><p>'+esc(closedMessage_(v.c,Date.now()+q24Offset))+'</p><p>Terima kasih kerana berurusan dengan PKPJ.</p></section>';
-  if(v.c.qrMode==="on"&&!q23Valid())return '<section class="paper narrow center"><h1>Imbas QR di PKPJ</h1><p>'+esc(q23ScanError||"Sila imbas kod QR pada tablet di lokasi PKPJ untuk mengambil nombor giliran.")+'</p><p>Jika tiada telefon atau menghadapi masalah, rujuk Kaunter AM.</p></section>';
-  return '<section class="intro"><h1>Pilih urusan anda</h1><p>Perbadanan Kemajuan Perumahan Negeri Johor</p></section>'+
+  if(v.c.qrMode==="on"&&!q23Valid())return '<section class="paper narrow center"><h1>Imbas QR di PKPJ</h1><p>'+esc(q23ScanError||"Sila imbas kod QR pada tablet di lokasi PKPJ untuk mengambil nombor giliran.")+'</p><p>Jika tiada telefon, tekan pilihan urusan pada tablet di PKPJ.</p></section>';
+  return (breakJustEnded(v.c,Date.now()+q24Offset)?'<section class="paper narrow center" role="status"><strong>WAKTU REHAT TELAH TAMAT</strong><p>Pengambilan nombor giliran dibuka semula.</p></section>':openingJustStarted(v.c,Date.now()+q24Offset)?'<section class="paper narrow center" role="status"><strong>WAKTU OPERASI TELAH BERMULA</strong><p>Pengambilan nombor giliran dibuka.</p></section>':"")+'<section class="intro"><h1>Pilih urusan anda</h1><p>Perbadanan Kemajuan Perumahan Negeri Johor</p></section>'+
     cards()+
     (v.c.notice?'<p class="center">'+esc(v.c.notice)+'</p>':'');
 }
@@ -4672,7 +4708,7 @@ function q31ApplyMine(){
  v={...v,mine:x,time:m.time};q31Mine=null;render();observeApplicantCall();
 }
 async function q31WatchMine(){
- if(demo||!window.QMS31?.enabled||!v?.mine||["done","absent"].includes(v.mine.status)){q31Detach();return}
+ if(demo||!window.QMS31?.enabled||!v?.mine){q31Detach();return}
  const k=v.date+":"+id;
  if(k===q31Key)return;
  q31Detach();q31Key=k;
@@ -4704,7 +4740,14 @@ window.addEventListener("storage",e=>{
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollApplicant()});
 registerNoticeWorker();
-setInterval(()=>{if(!v||v.mine)return;const open=q25State();if(open!==q24LastOpen){q24LastOpen=open;if(!busy)render();}},1000);
+setInterval(()=>{
+ if(!v)return;
+ const now=Date.now()+q24Offset,state=q25State(),key=day(now)+":"+state;
+ if(key!==q35ScheduleKey){const hadKey=!!q35ScheduleKey;q35ScheduleKey=key;if(hadKey)pollApplicant();}
+ if(v.mine)return;
+ const open=state+":"+breakJustEnded(v.c,now)+":"+openingJustStarted(v.c,now);
+ if(open!==q24LastOpen&&!busy){q24LastOpen=open;render();}
+},1000);
 
 </script>
   </body>
